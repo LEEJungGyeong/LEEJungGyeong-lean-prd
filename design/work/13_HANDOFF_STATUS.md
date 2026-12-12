@@ -1,0 +1,36 @@
+# 13. 작업 상태 / 인수인계
+
+작성일 2026-12-12. 현재 구현 전 준비 패키지. 이 파일은 진행 중 갱신하거나 실제 기록을 링크한다. 상태는 NOT_STARTED/IN_PROGRESS/PASS/FAIL/BLOCKED; 과제 점수 또는 제품 결과와 별개.
+
+## 확정된 설계 입력
+
+- 프로젝트: LeanPRD — Eval-Driven Agent Skill (개인 과제). 적용 제품 후보 DemandLab(공동 DevDay 프로젝트, 개인 과제 기여 분리).
+- 교수자 원본: design/official/ 및 루트 스타터 킷. 교수자용 완성 예시 미포함.
+- 내부 평가: evaluation v0.2 보존. 아키텍처: 06~10 v0.1 + 11 보완 계약 v0.2. 초기 85점/각3/4/필수13/HF12/수정 2회/41 상위 시험 계획. 41개는 실제 실행 횟수 아님.
+- 원본 파일 SHA-256은 design/starter-baseline.sha256.json. 설계 문서 SHA-256은 design/design-baseline.sha256.json. 실제 Git baseline/태그는 로컬 환경에서 생성 및 기록해야 한다.
+- 실제 DemandLab 코드 스냅샷/가설/고객/예산/시간/참여자 모집/실험 결과 아직 미확정. 다른 학생의 실험 결과를 사용하지 않는다.
+
+## 진행 상태
+
+| 단계 | 상태 | 증빙/남은 일 |
+|---|---|---|
+| 설계 준비 | PASS(문서 정적 확인 범위) | 원본 22개, 평가/아키텍처 및 보완 문서, 실행 지침; 실제 코드 동작 미검증 |
+| I0 로컬 준비 | NOT_STARTED | 실제 Claude Code/Python/Git/권한/원본 baseline 확인 |
+| I1 V1 Skill | NOT_STARTED | 스타터 TODO |
+| I2 V1 검사 | NOT_STARTED | 자체 검사/분석기/테스트/CI |
+| I3 V1 실행 | NOT_STARTED | 실제 호출 및 결과 |
+| I4 개선 선정 | NOT_STARTED | V1 실측 근거 대기 |
+| I5 V2 공통 원본 | NOT_STARTED | 모델/렌더/동결 |
+| I6 V2 평가 | NOT_STARTED | 리뷰어·관문·복귀 |
+| I7 비교 | NOT_STARTED | 동일 입력/평가/전체 실행 |
+| I8 실제 BML | NOT_STARTED | 실제 고객/계획/실험/승인 |
+| I9 제출 | NOT_STARTED | 최신 증빙·회고·Actions·제출 |
+
+## 실제 기록 형식
+
+- 단계 / 날짜 / run_id / 기준 commit / 실제 명령 및 종료코드 / 결과 파일 / 변경 파일 / 실제 사용자 승인 여부 / 남은 문제 / 다음 단계.
+- 실제 사용자 검토와 AI 제안을 구분. 실제 측정치/점수/통과 로그는 아직 없다. GitHub 생성/푸시/제출 또한 수행되지 않았다.
+
+## 다음 사용자 행동
+
+ZIP을 풀고 새 개인 과제 폴더로 Claude Code에서 열기. WORK_START.md의 I0만 실행하도록 요청. 기존 DemandLab과 다른 폴더에서 시작. 원본·평가 기준을 확인한 뒤 각 단계별로 진행한다.
