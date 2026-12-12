@@ -15,7 +15,7 @@
 | 단계 | 상태 | 증빙/남은 일 |
 |---|---|---|
 | 설계 준비 | PASS(문서 정적 확인 범위) | 원본 22개, 평가/아키텍처 및 보완 문서, 실행 지침; 실제 코드 동작 미검증 |
-| I0 로컬 준비 | NOT_STARTED | 실제 Claude Code/Python/Git/권한/원본 baseline 확인 |
+| I0 로컬 준비 | IN_PROGRESS (2026-12-12, 사용자 결정 대기) | 실제 로그 `design/work/logs/I0-2026-12-12.md`. 원본 해시 22/22·설계 19/19 일치, Python 3.12.7, Claude Code 2.1.345(Desktop 번들, PATH 없음). Git: 로컬 `main`, 기준 commit `d637b69`(원본 그대로), remote 없음. 프로젝트 루트 `LEEJungGyeong-lean-prd`에서 `lean-prd` 스킬 로드 확인. 남은 일: 평가 v0.2 동결 승인 기록 |
 | I1 V1 Skill | NOT_STARTED | 스타터 TODO |
 | I2 V1 검사 | NOT_STARTED | 자체 검사/분석기/테스트/CI |
 | I3 V1 실행 | NOT_STARTED | 실제 호출 및 결과 |

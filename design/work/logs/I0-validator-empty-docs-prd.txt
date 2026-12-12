@@ -1,0 +1,20 @@
+validate_prd — docs/prd
+
+FAIL  [files] 누락: 00-overview.md, 01-problem-and-hypotheses.md, 02-target-customer.md, 03-solution-and-mvp.md, 04-requirements.md, 05-metrics.md, 06-experiment-plan.md, 07-team.md, 08-tech-stack.md, 09-milestones.md, 10-risks-and-pivot.md, 11-bml-log.md
+FAIL  [H#] 01 §3 가설 목록 표에서 H# 를 찾지 못함
+FAIL  [MVP] 03 §3 In/Out 표를 찾지 못함
+FAIL  [stack] 08 §2 계층별 표를 찾지 못함
+FAIL  [milestone] 09 §2: 마일스톤 블록 0개 — '### MS0 — …' ~ '### MS3 — …' 4개 필요 (M0가 아니라 MS0)
+FAIL  [pivot] 10 §2 트리거 표 없음
+FAIL  [log] 11: '## Cycle 0 — 초기 가정' 블록 없음
+WARN  [milestone] 09 §4: Mermaid gantt 없음 (권장)
+WARN  [log] 11 검토 메모가 비어 있음 — 제출 전 검토 내역을 남길 것
+ok    [header/meta] 검사 완료
+ok    [heading] 검사 완료
+ok    [placeholder] 검사 완료
+ok    [M#] 지표-가설 커버리지 검사 완료
+ok    [milestone] 마일스톤 검사 완료
+ok    [log] BML 로그 검사 완료
+
+결과: FAIL 7 · WARN 2 · ok 6
+=> 실패 — 위 항목을 고치고 다시 실행

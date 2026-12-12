@@ -1,0 +1,10 @@
+# local candidate work dirs (design 06 §2 / 08 §6)
+.lean-prd/work/
+# OS / editor noise
+.DS_Store
+._*
+# local-only Claude Code settings (may hold personal permissions)
+.claude/settings.local.json
+# Python cache
+__pycache__/
+*.pyc
