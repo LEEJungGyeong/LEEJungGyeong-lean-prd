@@ -8,6 +8,8 @@
 - 교수자 원본: design/official/ 및 루트 스타터 킷. 교수자용 완성 예시 미포함.
 - 내부 평가: evaluation v0.2 보존 (2026-12-12 사용자 승인으로 V1 기준 동결, I0-freeze-approval 기록). 아키텍처: 06~10 v0.1 + 11 보완 계약 v0.2. 초기 85점/각3/4/필수13/HF12/수정 2회/41 상위 시험 계획. 41개는 실제 실행 횟수 아님.
 - 원본 파일 SHA-256은 design/starter-baseline.sha256.json. 설계 문서 SHA-256은 design/design-baseline.sha256.json. 실제 Git baseline/태그는 로컬 환경에서 생성 및 기록해야 한다.
+- 원격(과제 저장소): `origin` = https://github.com/LEEJungGyeong/LEEJungGyeong-lean-prd.git (2026-12-12 연결, `ls-remote` exit 0·ref 없음). push 안 함.
+- DemandLab 참고 저장소: https://github.com/LEEJungGyeong/DemandLab (DevDay 공동 프로젝트, 실제 PRD 생성 대상). 주소만 기록. I3에서 최종 브랜치·커밋 SHA 확인 후 읽기 전용 분석. 수정 금지, 전체 소스 복사 금지.
 - 실제 DemandLab 코드 스냅샷/가설/고객/예산/시간/참여자 모집/실험 결과 아직 미확정. 다른 학생의 실험 결과를 사용하지 않는다.
 
 ## 진행 상태
@@ -16,7 +18,7 @@
 |---|---|---|
 | 설계 준비 | PASS(문서 정적 확인 범위) | 원본 22개, 평가/아키텍처 및 보완 문서, 실행 지침; 실제 코드 동작 미검증 |
 | I0 로컬 준비 | PASS (2026-12-12) | 로그 `design/work/logs/I0-2026-12-12.md`, 동결 승인 `design/work/logs/I0-freeze-approval-2026-12-12.md`. 원본 22/22·설계 19/19 일치, Python 3.12.7, Claude Code 2.1.345(Desktop 번들, PATH 없음). Git 로컬 `main`, 기준 commit `d637b69`, remote 없음. `lean-prd` 스킬 로드 확인(호출 미실행). 평가 v0.2·아키텍처 11 동결: 사용자 승인. 미확인 유지: GitHub Actions, gh 인증, 서브에이전트 읽기 전용 |
-| I1 V1 Skill | NOT_STARTED | 스타터 TODO |
+| I1 V1 Skill | IN_PROGRESS (2026-12-12, 작성 완료·사용자 검토 대기, 미커밋) | 로그 `design/work/logs/I1-2026-12-12.md`. SKILL.md TODO 0·본문 212줄, mvp-and-milestone-guide Part 3 추가(변경 이력). 정적 검사만 실행, 실제 호출 NOT_RUN(I3) |
 | I2 V1 검사 | NOT_STARTED | 자체 검사/분석기/테스트/CI |
 | I3 V1 실행 | NOT_STARTED | 실제 호출 및 결과 |
 | I4 개선 선정 | NOT_STARTED | V1 실측 근거 대기 |
