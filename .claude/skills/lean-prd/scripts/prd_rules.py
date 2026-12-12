@@ -1,4 +1,4 @@
-"""prd_rules.py — validate_prd.py 자체 규칙 C01~C09 (과제 Part A-3 확장).
+"""prd_rules.py — validate_prd.py 자체 규칙 C01~C10 (과제 Part A-3 확장).
 
 원본 기본 규칙(BASE_RULES)은 그대로 두고 CUSTOM_RULES로만 추가한다.
 모든 규칙은 Markdown 표·목록의 **형식과 문자열 대조**만 한다. 가설이 정말 위험한지,
@@ -17,6 +17,7 @@
 | C07 | MVP In/Out = 04 Must/Won't | 집합 불일치, In 행 H# 없음(측정 장치 포함) | Q05b, Q08c, D04a, D10a |
 | C08 | 이벤트 ↔ 지표 연결 | 04/05 이벤트 이름·속성 불일치, snake_case 아님, 판정 지표의 수집 경로 없음 | Q08c, D10b |
 | C09 | 과거 이력 보존 (--base 지정 시) | 과거 Cycle 블록·검토 메모·요약 행·가설/실험/지표 ID 삭제·변경 | HF08, D22 |
+| C10 | Pivot 트리거 구조 (I2.1 IR12) | 대상 M#·연산자·임계값·'N사이클 연속'·연결 P# 중 누락, 정의 없는 M#/P# | Q08a, IR12 |
 """
 from __future__ import annotations
 
@@ -150,6 +151,24 @@ def metric_mentions(text: str):
     return out
 
 
+def parse_trigger(cond: str) -> dict:
+    """10 §2 트리거 조건 'M1 < 50% 이 2사이클 연속' / 'M1 회색 이 2사이클 연속' → 구조 (I2.1 IR08·IR12).
+    키: metric, op(lt/gt/…), value(Decimal), unit, grey(bool), consecutive(int). 읽지 못한 키는 없음."""
+    out: dict = {}
+    c = strip_noise(clean(cond))
+    mids = [m.group(0) for m in ID_PATTERNS["M"].finditer(c)]
+    if mids:
+        out["metric"] = mids[0]
+    ms = metric_mentions(c)
+    if ms:
+        out["op"], out["value"], out["unit"] = ms[0][1]
+    out["grey"] = "회색" in c
+    m = re.search(r"(\d+)\s*사이클\s*연속", c)
+    if m:
+        out["consecutive"] = int(m.group(1))
+    return out
+
+
 def kv_lines(text: str) -> dict[str, str]:
     """'- 키: 값' 목록을 dict로 (키의 ** 제거)."""
     out = {}
@@ -214,6 +233,9 @@ class Prd:
         for tb in tables(section(t06, "## 3. 판단 기준")):
             self.judge += [r for r in tb["rows"] if len(r) >= 4 and re.fullmatch(r"E\d+(?:-r\d+)?", r[0])]
 
+        self.schedule = []
+        for tb in tables(section(t06, "## 4. 일정과 샘플")):
+            self.schedule += [r for r in tb["rows"] if len(r) >= 3 and re.fullmatch(r"E\d+(?:-r\d+)?", r[0])]
         self.ms_blocks = blocks(section(self.t["09-milestones.md"], "## 2. 마일스톤 상세"), r"^### (MS\d+)\b")
         t10 = self.t["10-risks-and-pivot.md"]
         self.t_rows = [r for tb in tables(section(t10, "## 2. Pivot 트리거")) for r in tb["rows"] if r and re.fullmatch(r"T\d+", r[0])]
@@ -623,6 +645,37 @@ def rule_c09_history(prd: Path, r) -> None:
     r.ok(f"[C09] 이력 보존 검사 완료 (기준: {base})")
 
 
+def rule_c10_pivot_triggers(prd: Path, r) -> None:
+    """원본 rule_pivot_triggers_numeric는 'M2'의 숫자 2로도 통과한다(IR12) → 조건을 구조로 읽는다."""
+    if not needs(prd, r, "C10", ["10-risks-and-pivot.md", "05-metrics.md"]):
+        return
+    p = Prd(prd)
+    defined_p = {row[0] for row in p.p_rows}
+    for row in p.t_rows:
+        tid, cond = row[0], row[1] if len(row) > 1 else ""
+        tr = parse_trigger(cond)
+        miss = []
+        if "metric" not in tr:
+            miss.append("대상 지표 M#")
+        if not tr["grey"] and "op" not in tr:
+            miss.append("비교 연산자와 임계값(예 'M1 < 50%')")
+        if "consecutive" not in tr:
+            miss.append("연속 횟수('N사이클 연속')")
+        pid = ids("P", row[2]) if len(row) > 2 else []
+        if len(pid) != 1:
+            miss.append("연결 옵션 P# 1개")
+        if miss:
+            r.fail(f"[C10] 10 §2 {tid}: 트리거 조건 '{cond[:40]}'에 {', '.join(miss)} 없음")
+            continue
+        if tr["metric"] not in {m[0] for m in p.m_rows}:  # 가설 상태와의 연결은 C03 담당(중복 보고 방지)
+            r.fail(f"[C10] 10 §2 {tid}: {tr['metric']}가 05 §2에 정의되지 않음")
+        if tr["consecutive"] < 1:
+            r.fail(f"[C10] 10 §2 {tid}: 연속 횟수는 1 이상")
+        if pid[0] not in defined_p:
+            r.fail(f"[C10] 10 §2 {tid}: 연결 옵션 {pid[0]}가 §3에 없음")
+    r.ok(f"[C10] Pivot 트리거 구조 검사 완료 ({len(p.t_rows)}개)")
+
+
 CUSTOM_RULES = [
     rule_c01_metric_table,
     rule_c02_id_integrity,
@@ -633,4 +686,5 @@ CUSTOM_RULES = [
     rule_c07_mvp_requirements,
     rule_c08_events_metrics,
     rule_c09_history,
+    rule_c10_pivot_triggers,
 ]

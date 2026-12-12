@@ -43,7 +43,7 @@
   "approval": {
     "approved_by_role": "제품 책임자(합성 fixture)",
     "approved_at": "2027-01-03",
-    "approval_ref": "fixture: synthetic approval note"
+    "approval_ref": "file:approvals/E2-plan-approval.md"
   },
   "metrics": [
     {

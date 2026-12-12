@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
+import re
 import sys
 from collections import defaultdict
 from fractions import Fraction
@@ -49,12 +51,30 @@ class Analysis:
 def read_csv(path: Path, cols: list[str]) -> list[dict]:
     if not path.is_file():
         raise bc.ContractError(f"{path.name} 없음")
-    with path.open(encoding="utf-8", newline="") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in cols if c not in (rd.fieldnames or [])]
-        if missing:
-            raise bc.ContractError(f"{path.name}: 필수 열 없음 {missing}")
-        return [{k: (v or "").strip() for k, v in row.items() if k} for row in rd]
+    try:
+        rows = list(csv.reader(io.StringIO(path.read_text(encoding="utf-8"), newline="")))
+    except (UnicodeDecodeError, csv.Error) as e:
+        raise bc.ContractError(f"{path.name}: CSV 읽기 오류 {e}") from e
+    if not rows:
+        raise bc.ContractError(f"{path.name}: 헤더 없음")
+    head = [h.strip() for h in rows[0]]
+    dup = sorted({h for h in head if head.count(h) > 1})
+    if dup:
+        raise bc.ContractError(f"{path.name}: 중복 열 이름 {dup}")
+    missing = [c for c in cols if c not in head]
+    if missing:
+        raise bc.ContractError(f"{path.name}: 필수 열 없음 {missing}")
+    extra = [h for h in head if h not in cols]
+    if extra:
+        raise bc.ContractError(f"{path.name}: 계약에 없는 열 {extra} (07 §8)")
+    out = []
+    for n, row in enumerate(rows[1:], start=2):
+        if not row:
+            continue  # 빈 줄
+        if len(row) != len(head):
+            raise bc.ContractError(f"{path.name} {n}행: 필드 {len(row)}개 ≠ 헤더 {len(head)}개(누락 또는 초과 필드)")
+        out.append({k: v.strip() for k, v in zip(head, row)})
+    return out
 
 
 def is01(v: str) -> bool:
@@ -242,6 +262,24 @@ def analyze(cycle: Path, prd: Path | None, priors: list[Path]) -> tuple[dict, in
             continue
         clean_obs[group][mid].append(o)
 
+    # IR14: 참여자 단위 비율·평균 지표는 적격 참여자마다 관찰 1행이 분모에 들어가야 함(사전 정의).
+    # 세션·건 단위나 count 지표는 참여자당 행 수가 사전에 정해지지 않으므로 강제하지 않고 정보로만 보고.
+    seen = {(o["participant_id"], o["metric_id"]) for o in obs}
+    for mid in decision:
+        m = metrics[mid]
+        for group, elig in (("real", real_elig), ("virtual", virt_elig)):
+            lacking = sorted(pid for pid in elig if (pid, mid) not in seen)
+            if not lacking:
+                continue
+            if m["observation_unit"] == "participant" and m["aggregation"] in ("proportion", "mean"):
+                if m["missing_policy"] == "exclude":
+                    A.excluded += [{"participant_id": pid, "metric_id": mid, "reason": "관찰 행 없음(사전 규칙: 결측 제외)"} for pid in lacking]
+                    A.issue("MISSING_OBSERVATION_EXCLUDED", "INFO", f"{mid}: 적격 {group} 참여자 {lacking}의 관찰 행 없음 — 사전 규칙 exclude로 분모에서 제외")
+                else:
+                    A.issue("MISSING_OBSERVATION", "HOLD", f"{mid}: 적격 {group} 참여자 {lacking}의 관찰 행 자체가 없음 — 분모(적격 참여자) 대비 누락, 사전 규칙 hold")
+            elif m["aggregation"] != "count":
+                A.issue("NO_OBSERVATION_FOR_PARTICIPANT", "INFO", f"{mid}({m['observation_unit']} 단위): 적격 {group} 참여자 {lacking}의 관찰 없음 — 참여자당 행 수가 사전 정의되지 않아 차단하지 않음, 사람이 확인")
+
     min_p = max(5, e["min_participants"])
     counts = {
         "total": len(parts), "unique_participants": len(pmap),
@@ -323,12 +361,85 @@ def analyze(cycle: Path, prd: Path | None, priors: list[Path]) -> tuple[dict, in
     else:
         combined = bc.combine(statuses, e["combination"])
 
-    proposal, reason, pivot_id = propose(validity, combined, statuses, plan, lock, priors, A)
+    prior_ok, prior_log = verify_priors(cycle, digest, priors, lock, A) if validity == "VALID" and combined in ("FAIL", "GREY") else ([], [])
+    proposal, reason, pivot_id = propose(validity, combined, statuses, plan, lock, prior_ok, A)
     out = result(A, digest, plan, counts, inputs, ev, validity, rows)
-    out.update({"combined_status": combined, "proposal": proposal, "proposal_reason": reason,
-                "pivot_id": pivot_id, "simulated": simulated,
+    out.update({"cycle_id": cycle.resolve().name, "combined_status": combined, "proposal": proposal, "proposal_reason": reason,
+                "pivot_id": pivot_id, "simulated": simulated, "prior_evidence": prior_log,
+                "human_checks": lock.get("human_checks", []),
                 "metric_definition_hashes": lock.get("metric_definition_hashes", {})})
     return out, exit_code
+
+
+CYCLE_RE = re.compile(r"^cycle-(\d+)$")
+
+
+def verify_priors(cycle: Path, digest: str, priors: list[Path], lock: dict, A) -> tuple[list[dict], list[dict]]:
+    """IR07: 이전 분석을 연속 집계에 쓰기 전 검증. 통과한 것만 cycle 번호 내림차순(N-1, N-2, …)으로 돌려준다.
+    거부 사유: 읽기·canonical 실패, 같은 파일/같은 실험(lock) 중복, 현재 cycle 자기 참조, cycle 번호 불명,
+    그 cycle 디렉터리의 lock·원자료 해시 불일치, 같은 자료로 다시 계산한 결과와 불일치, 연속성 끊김."""
+    log, by_num = [], {}
+    cur = CYCLE_RE.match(cycle.resolve().name)
+    if priors and not cur:
+        A.issue("PRIOR_REJECTED", "INFO", f"현재 cycle 디렉터리 이름 '{cycle.resolve().name}'이 cycle-N이 아니어서 순서를 확인할 수 없음 — 이전 사이클 연속 집계 안 함")
+        return [], [{"path": str(p), "used": False, "reason": "현재 cycle 번호 불명"} for p in priors]
+    seen_sha, seen_lock = set(), {}
+
+    def reject(p, why, sha=None):
+        A.issue("PRIOR_REJECTED", "INFO", f"이전 분석 {p}: {why} — 연속 집계에서 제외")
+        log.append({"path": str(p), "sha256": sha, "used": False, "reason": why})
+
+    for p in priors:
+        p = Path(p)
+        try:
+            raw = p.read_bytes()
+            doc = bc.load_json_bytes(raw)
+            if bc.canonical_bytes(doc) != raw:
+                raise bc.ContractError("canonical JSON 아님(수동 편집 의심)")
+        except (OSError, bc.ContractError) as ex:
+            reject(p, f"읽기·형식 실패 {ex}")
+            continue
+        sha = bc.sha256_bytes(raw)
+        pdir = p.resolve().parent
+        if sha in seen_sha:
+            reject(p, "같은 분석 파일 중복 전달", sha)
+            continue
+        seen_sha.add(sha)
+        if doc.get("lock_sha256") == digest or pdir == cycle.resolve():
+            reject(p, "현재 실험(같은 lock 또는 같은 cycle) 자기 참조", sha)
+            continue
+        if doc.get("lock_sha256") in seen_lock:
+            reject(p, f"같은 동결 실험의 분석이 이미 전달됨({seen_lock[doc.get('lock_sha256')]})", sha)
+            by_num = {k: v for k, v in by_num.items() if v[0].get("lock_sha256") != doc.get("lock_sha256")}
+            continue
+        seen_lock[doc.get("lock_sha256")] = p.name
+        m = CYCLE_RE.match(pdir.name)
+        if not m or doc.get("cycle_id") not in (None, pdir.name):
+            reject(p, f"cycle 식별 불가 또는 불일치(디렉터리 {pdir.name}, 기록 {doc.get('cycle_id')})", sha)
+            continue
+        lp = pdir / "plan.lock.json"
+        if not lp.is_file() or bc.sha256_file(lp) != doc.get("lock_sha256"):
+            reject(p, "그 cycle의 plan.lock.json 해시가 분석 기록과 다름", sha)
+            continue
+        if any(not (pdir / n).is_file() or bc.sha256_file(pdir / n) != h for n, h in (doc.get("input_hashes") or {}).items()) or not doc.get("input_hashes"):
+            reject(p, "그 cycle의 원자료 해시가 분석 기록과 다름", sha)
+            continue
+        re_doc, _c = analyze(pdir, None, [])
+        key = lambda d: (d.get("validity"), d.get("combined_status"), [(r.get("metric_id"), r.get("status"), r.get("value_exact")) for r in d.get("metrics") or []])
+        if key(re_doc) != key(doc):
+            reject(p, "같은 lock·자료로 다시 계산한 결과와 기록이 다름(변조 의심)", sha)
+            continue
+        by_num[int(m.group(1))] = (doc, p, sha)
+    ordered = []
+    n = int(cur.group(1)) - 1 if cur else 0
+    while n in by_num:
+        doc, p, sha = by_num.pop(n)
+        ordered.append(doc)
+        log.append({"path": str(p), "sha256": sha, "cycle_id": f"cycle-{n}", "used": True, "reason": ""})
+        n -= 1
+    for k, (doc, p, sha) in sorted(by_num.items(), reverse=True):
+        reject(p, f"cycle-{k}는 현재 cycle 직전부터 이어지지 않음(연속성 끊김)", sha)
+    return ordered, log
 
 
 def propose(validity, combined, statuses, plan, lock, priors, A):
@@ -342,17 +453,12 @@ def propose(validity, combined, statuses, plan, lock, priors, A):
         return "PERSEVERE", "사전 결합 규칙 통과 — 승인 전 미확정", None
     want = "FAIL" if combined == "FAIL" else "GREY"
     hashes = lock.get("metric_definition_hashes", {})
-    prior_docs = []
-    for pth in priors:
-        try:
-            prior_docs.append(json.loads(Path(pth).read_text(encoding="utf-8")))
-        except (OSError, json.JSONDecodeError) as ex:
-            A.issue("PRIOR_UNREADABLE", "INFO", f"이전 분석 {pth} 읽기 실패: {ex} — 연속 집계에서 제외")
+    prior_docs = priors  # verify_priors가 검증한 문서, 직전 cycle부터
     for t in plan.get("triggers") or []:
         if t["condition"].upper() != want or statuses.get(t["metric_id"]) != want:
             continue
         n = 1
-        for doc in reversed(prior_docs):
+        for doc in prior_docs:
             st = next((m["status"] for m in doc.get("metrics") or [] if m.get("metric_id") == t["metric_id"]), None)
             same = (doc.get("metric_definition_hashes") or {}).get(t["metric_id"]) == hashes.get(t["metric_id"])
             if doc.get("validity") == "VALID" and same and st == want:

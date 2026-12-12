@@ -34,9 +34,15 @@ protocol.md(사람이 읽는 인용) + plan.json(같은 값) → 사용자 승�
 | combination | `all`/`any`: 두 목록 모두 빈 배열. `primary_guardrails`: 주지표 1개 + 가드레일 ≥1이 판정 지표 집합을 중복 없이 정확히 구성 |
 | triggers[] | `id, metric_id, condition(fail/grey), consecutive_cycles, pivot_id` |
 | kill_rules[] | `id, description, manual_review_required: true` (자동 Kill 없음) |
-| approval | `approved_by_role`(사람 역할, AI 불가), `approved_at` YYYY-MM-DD, `approval_ref`(승인 근거 위치) |
+| approval | `approved_by_role`(사람 역할, AI 불가), `approved_at` 실제 날짜 YYYY-MM-DD, `approval_ref`(아래 근거 참조 형식. `file:`이면 동결 전에 파일이 있어야 함) |
 
-동결 시 PRD와 대조하는 값: 판정 지표의 단위·통과/실패 연산자와 값·관찰 단위·집계 방식(05 계약), 대상 세그먼트·최소 참여자·최소 관찰 수·결합 종류(06 E# 블록), 06 §3 행 존재, 대상 H의 `[활성]` 상태.
+동결 시 PRD와 대조하는 값(불일치는 `FAIL [PRD_MISMATCH]`, 기준을 바꾸려면 PRD를 변경 보호 절차로 개정·승인하고 `plan_revision`을 올려 다시 동결):
+- 05 계약: 단위, 통과/실패 연산자와 값, 관찰 단위, 집계·가중, 허용값 범위(= `valid_range`), `중복·결측 처리`의 결측(보류→hold, 제외→exclude)·중복(보류만 지원), 05 §2 검증 가설(= 지표 `hypothesis_ids`)
+- 06 E# 블록: 대상 세그먼트, 최소 참여자, 최소 관찰 수, 결합 종류와 주지표·가드레일 ID, 적격 조건(동의·완료), 무효 조건의 기간 밖 처리(= `out_of_window_policy`), 06 §1 가설·마일스톤, 06 §3 행, 06 §4 시작·종료일(= 관찰 기간, 각 날짜 00:00, 종료 제외)
+- 09 해당 MS: 검증 가설에 실험 가설 포함, 종료 조건의 `M# 연산자 값` = 통과 경계
+- 10 §2/§3: 이 실험 판정 지표의 트리거 ID 집합, 조건(실패 경계 또는 회색)·연속 횟수·연결 P#가 plan과 같고, P#가 §3에 정의됨
+- 문구를 기계 해석할 수 없는 항목은 동결을 막지 않고 `CHECK [HUMAN_REVIEW]`로 출력하며 lock의 `human_checks`에 남긴다(분석·결정 확인 때 다시 표시).
+- 같은 배열 안 id 중복(H·M·세그먼트·트리거·Kill)과 존재하지 않는 날짜는 거부한다. 판정 지표의 가설과 실험 가설은 서로 연결되어야 한다.
 
 ## 3. 자료 CSV (cycle 디렉터리)
 
@@ -45,6 +51,8 @@ protocol.md(사람이 읽는 인용) + plan.json(같은 값) → 사용자 승�
 `observations.csv`: `participant_id, metric_id, observation_id, value, observed_at, is_virtual` — 키 (participant_id, metric_id, observation_id) 중복 금지. proportion 관찰값은 0/1, mean 관찰값은 유한한 수. 관찰 단위가 participant면 참여자당 1개. 참여자와 관찰의 is_virtual가 다르면 INVALID.
 
 사전 규칙에 없는 중복·결측·기간 밖 자료·미정의 ID는 임의로 지우거나 0으로 바꾸지 않고 HOLD입니다. 원자료는 수정하지 않습니다.
+- 헤더는 위 열과 정확히 같아야 합니다(중복 열 이름·누락 열·계약에 없는 열 금지). 행마다 필드 수가 헤더와 같아야 합니다. 어기면 `DATA_STRUCTURE` INVALID, exit 1.
+- 관찰 단위가 participant인 비율·평균 지표는 적격 참여자마다 관찰 행이 있어야 합니다. 행이 없으면 `missing_policy`대로 처리합니다(hold → `MISSING_OBSERVATION` HOLD). 세션·건 단위와 count 지표는 참여자당 행 수가 사전에 정해지지 않으므로 막지 않고 `NO_OBSERVATION_FOR_PARTICIPANT` 정보로 남깁니다.
 
 ## 4. analysis.json 읽는 법
 
@@ -58,11 +66,28 @@ protocol.md(사람이 읽는 인용) + plan.json(같은 값) → 사용자 승�
 | `simulated` | 가상 자료 별도 집계(실제 결정 근거 아님) |
 | `decision_final` | 항상 false |
 
-연속 Pivot 트리거는 `--prior`로 준 이전 분석 중 VALID이고 지표 정의 해시가 같은(비교 가능한) 사이클만 연속으로 셉니다.
+연속 Pivot 트리거는 `--prior`로 준 이전 분석을 검증한 뒤 직전 cycle부터 끊김 없이 셉니다. cycle 디렉터리 이름은 `cycle-N`이어야 합니다.
+- 통과 조건: canonical JSON, 그 cycle 디렉터리의 lock·원자료 해시가 분석 기록과 같음, 같은 lock·자료로 다시 계산한 결과와 같음, VALID, 지표 정의 해시 같음.
+- 거부(`PRIOR_REJECTED`, 연속 집계에서 제외): 같은 파일 중복, 같은 동결 실험 중복, 현재 cycle 자기 참조, cycle 번호 불명, N-1부터 이어지지 않음.
+- 증거가 부족하면 연속 조건을 충족한 것으로 보지 않습니다.
 
 ## 5. decision.json
 
-사람이 결정한 내용을 그대로 적습니다. 필수: `cycle_id, experiment_id, plan_lock_sha256, analysis_sha256, qualitative_review_ref, proposal(analysis와 같게), approved_decision(PERSEVERE/PIVOT/KILL/HOLD/RERUN), rationale, approved_by_role, approval_ref, approved_at, changed_sections[], limitations[], evidence_based_validation(true/false)`.
+사람이 결정한 내용을 그대로 적습니다. 필수: `cycle_id(디렉터리 이름), experiment_id, plan_lock_sha256, analysis_sha256, qualitative_review_ref, qualitative_review_status(VALID/NARROWED/HOLD/INVALID), proposal(analysis와 같게), approved_decision(PERSEVERE/PIVOT/KILL/HOLD/RERUN), rationale, approved_by_role, approval_ref, approved_at(실제 날짜), changed_sections[], limitations[], evidence_based_validation(true/false)`.
+`qualitative_review_status`는 07 §8 필수 필드 외에 V1 구현이 추가로 요구하는 필드입니다.
+
+근거 참조 형식(`approval_ref`, `qualitative_review_ref`, plan `approval.approval_ref`):
+
+| 형식 | 확인 방법 |
+|---|---|
+| `file:<저장소 루트 기준 상대 경로>` | 파일 존재를 기계 확인. 정성 검토 파일에 `- 상태: …` 줄이 있으면 `qualitative_review_status`와 같아야 함 |
+| `url:https://…`, `issue:<owner/repo>#<번호>` | 외부 근거. 형식만 확인하고 `CHECK [EXTERNAL_REF]`로 사람 확인 대상 표시 |
+| 그 밖의 자유 문자열 | 거부(`REF_INVALID`) |
+
+확정 차단(exit 1) 추가 조건:
+- 분석 후 원자료가 바뀜(`INPUT_CHANGED`), 같은 lock·자료로 다시 계산한 결과가 다름(`ANALYSIS_STALE`)
+- `evidence_based_validation: true`인데 정성 검토가 HOLD/INVALID이고 결정이 HOLD/RERUN이 아님(`QUALITATIVE_NOT_VALID`)
+- `evidence_based_validation: true`인데 동결된 protocol.md가 없거나 바뀜(`NO_PROTOCOL`), 사전 승인 근거 파일이 없음
 
 - `evidence_based_validation: true`(실험 근거 결정)는 analysis가 VALID이고 결정이 제안·HOLD·RERUN일 때만 확정됩니다. 승인을 받아도 무효 실험은 유효해지지 않습니다.
 - 실험 근거와 다른 사업 판단은 `false`로 적고 11 로그에 "전략 판단 — 실험 근거 아님"을 따로 남깁니다. 이 경우 가설 상태를 검증·기각으로 바꾸지 않습니다.

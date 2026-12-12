@@ -109,31 +109,35 @@ class Repo:
         self.root = tmp
         git(["init", "-q", "."], tmp)
         shutil.copytree(PRD_VALID, tmp / "docs/prd")
+        (tmp / "approvals").mkdir()
+        for e in ("E1", "E2"):  # 합성 사전 승인 기록 (plan approval.approval_ref가 가리키는 파일)
+            (tmp / f"approvals/{e}-plan-approval.md").write_text(f"# SYNTHETIC TEST FIXTURE — {e} 계획 승인 기록(합성)\n", encoding="utf-8")
         git(["add", "-A"], tmp)
         git(["commit", "-qm", "prd"], tmp)
 
-    def freeze(self, cycle: str, plan: str, patch=None, raw_replace=None) -> tuple[int, str]:
+    def freeze(self, cycle: str, plan: str, patch=None, raw_replace=None, protocol=True) -> tuple[int, str]:
         d = self.root / "experiments" / cycle
         d.mkdir(parents=True, exist_ok=True)
         src = self.root / f"plan-{cycle}.json"
         src.write_text(plan_text(plan, patch, raw_replace), encoding="utf-8")
-        (d / "protocol.md").write_text(f"# SYNTHETIC TEST FIXTURE protocol ({plan})\n- 통과 경계: 05 계약 인용\n", encoding="utf-8")
+        if protocol:
+            (d / "protocol.md").write_text(f"# SYNTHETIC TEST FIXTURE protocol ({plan})\n- 통과 경계: 05 계약 인용\n", encoding="utf-8")
         eid = json.loads(src.read_text(encoding="utf-8"))["experiment"]["id"] if raw_replace is None else f"E{plan[-1]}"
         return run([SCRIPTS / "freeze_experiment.py", "--source", src, "--experiment", eid, "--out", d, "--prd", self.root / "docs/prd"])
 
-    def write_data(self, cycle: str, participants: list, observations: list) -> None:
+    def write_data(self, cycle: str, participants: list, observations: list, p_head: str = P_HEAD, o_head: str = O_HEAD) -> None:
         d = self.root / "experiments" / cycle
         d.mkdir(parents=True, exist_ok=True)
-        (d / "participants.csv").write_text("\n".join([P_HEAD, *participants]) + "\n", encoding="utf-8")
-        (d / "observations.csv").write_text("\n".join([O_HEAD, *observations]) + "\n", encoding="utf-8")
+        (d / "participants.csv").write_text("\n".join([p_head, *participants]) + "\n", encoding="utf-8")
+        (d / "observations.csv").write_text("\n".join([o_head, *observations]) + "\n", encoding="utf-8")
 
     def commit(self, msg: str, paths: list | None = None) -> None:
         git(["add", *(paths or ["-A"])], self.root)
         git(["commit", "-qm", msg, "--allow-empty"], self.root)
 
-    def analyze(self, cycle: str, prior: list | None = None) -> tuple[int, dict | None, str]:
+    def analyze(self, cycle: str, prior: list | None = None, out_name: str = "analysis.json") -> tuple[int, dict | None, str]:
         d = self.root / "experiments" / cycle
-        out = d / "analysis.json"
+        out = d / out_name
         args = [SCRIPTS / "analyze_cycle.py", d, "--out", out, "--prd", self.root / "docs/prd"]
         if prior:
             args += ["--prior", *prior]
@@ -155,47 +159,69 @@ def tamper(repo: Repo, cycle: str, mode: str) -> None:
 
 
 def run_analysis_case(case: dict, all_cases: dict, tmp: Path | None = None) -> dict:
+    """사례 하나를 임시 git 저장소에서 실행. 선택 필드(I2.1): prd_edits_before_freeze, plan_patch(모든 동결에 적용),
+    prior_cycle/current_cycle(기본 cycle-1/cycle-2, 이전 사례 없으면 cycle-1), prior_twice, self_prior, tamper_prior,
+    participants_header/observations_header, steps.no_protocol."""
     own = tmp is None
     ctx = tempfile.TemporaryDirectory() if own else None
     base = Path(ctx.name) if own else tmp
     try:
         repo = Repo(base)
+        if case.get("prd_edits_before_freeze"):
+            apply_edits(repo.root / "docs/prd", case["prd_edits_before_freeze"])
+            repo.commit("prd edits before freeze")
+        patch = case.get("plan_patch")
+        steps = case.get("steps", {})
         prior_paths = []
+        cur = case.get("current_cycle", "cycle-2" if case.get("prior_case") else "cycle-1")
         if case.get("prior_case"):
             pc = all_cases[case["prior_case"]]
-            repo.freeze("cycle-prior", pc["plan"])
+            pcy = case.get("prior_cycle", "cycle-1")
+            repo.freeze(pcy, pc["plan"], patch)
             repo.commit("freeze prior")
-            repo.write_data("cycle-prior", pc["participants"], pc["observations"])
+            repo.write_data(pcy, pc["participants"], pc["observations"])
             repo.commit("data prior")
-            _c, _d, _t = repo.analyze("cycle-prior")
-            prior_paths = [repo.root / "experiments/cycle-prior/analysis.json"]
-        steps = case.get("steps", {})
+            repo.analyze(pcy)
+            pa = repo.root / f"experiments/{pcy}/analysis.json"
+            if case.get("tamper_prior"):
+                sys.path.insert(0, str(SCRIPTS))
+                import bml_cycle as bc
+                doc = json.loads(pa.read_text(encoding="utf-8"))
+                for m in doc["metrics"]:
+                    m.update(case["tamper_prior"])
+                pa.write_bytes(bc.canonical_bytes(doc))
+            repo.commit("analysis prior")
+            prior_paths = [pa, pa] if case.get("prior_twice") else [pa]
         if steps.get("freeze", True):
-            code, text = repo.freeze("cycle-1", case["plan"])
+            code, text = repo.freeze(cur, case["plan"], patch, protocol=not steps.get("no_protocol"))
             if code != 0:
-                return {"exit": code, "doc": None, "out": text, "stage": "freeze"}
+                return {"exit": code, "doc": None, "out": text, "stage": "freeze", "cycle": cur}
+        heads = {"p_head": case.get("participants_header", P_HEAD), "o_head": case.get("observations_header", O_HEAD)}
         if steps.get("data_with_lock"):
-            repo.write_data("cycle-1", case["participants"], case["observations"])
+            repo.write_data(cur, case["participants"], case["observations"], **heads)
         if steps.get("commit_lock", True):
             repo.commit("freeze")
         if case.get("prd_edits_after_freeze"):
             apply_edits(repo.root / "docs/prd", case["prd_edits_after_freeze"])
             repo.commit("prd future target")
         if not steps.get("data_with_lock"):
-            repo.write_data("cycle-1", case["participants"], case["observations"])
+            repo.write_data(cur, case["participants"], case["observations"], **heads)
             if steps.get("commit_lock", True):
                 repo.commit("data")
             else:  # lock은 커밋하지 않은 채 자료만 커밋
-                repo.commit("data", ["experiments/cycle-1/participants.csv", "experiments/cycle-1/observations.csv"])
+                repo.commit("data", [f"experiments/{cur}/participants.csv", f"experiments/{cur}/observations.csv"])
         if steps.get("protocol_edit"):
-            pr = repo.root / "experiments/cycle-1/protocol.md"
+            pr = repo.root / f"experiments/{cur}/protocol.md"
             pr.write_text(pr.read_text(encoding="utf-8").replace("05 계약 인용", "≥ 60% (결과 후 수정)"), encoding="utf-8")
             repo.commit("protocol edit")
         if steps.get("tamper"):
-            tamper(repo, "cycle-1", steps["tamper"])
+            tamper(repo, cur, steps["tamper"])
             repo.commit("tamper")
-        code, doc, text = repo.analyze("cycle-1", [str(p) for p in prior_paths])
-        return {"exit": code, "doc": doc, "out": text, "stage": "analyze", "repo": repo}
+        if case.get("self_prior"):  # 같은 cycle을 먼저 분석한 결과를 이전 사이클로 전달
+            repo.analyze(cur, out_name="analysis-first.json")
+            prior_paths = [repo.root / f"experiments/{cur}/analysis-first.json"]
+        code, doc, text = repo.analyze(cur, [str(p) for p in prior_paths])
+        return {"exit": code, "doc": doc, "out": text, "stage": "analyze", "repo": repo, "cycle": cur}
     finally:
         if own:
             ctx.cleanup()
@@ -238,33 +264,46 @@ def check_analysis(case: dict, res: dict) -> list[str]:
 def run_freeze_case(case: dict) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         repo = Repo(Path(tmp))
+        if case.get("prd_edits"):
+            apply_edits(repo.root / "docs/prd", case["prd_edits"])
+            repo.commit("prd edits")
         code, out = repo.freeze("cycle-1", case["plan"], case.get("patch"), case.get("raw_replace"))
         if case.get("twice"):
             code, out = repo.freeze("cycle-1", case["plan"], case.get("patch"))
-    m = re.findall(r"^(?:FAIL|ok)\s+\[([A-Z_]+)\]", out, flags=re.M)
+    m = re.findall(r"^(?:FAIL|ok|CHECK)\s+\[([A-Z_]+)\]", out, flags=re.M)
     return {"exit": code, "codes": m, "out": out}
 
 
 def run_decision_case(case: dict, analysis_cases: dict) -> dict:
+    """선택 필드(I2.1): qualitative_status_line(정성 검토 파일의 상태 줄), mutate_after_analysis(관찰 CSV 끝에 붙일 줄)."""
     sys.path.insert(0, str(SCRIPTS))
     import bml_cycle as bc
     with tempfile.TemporaryDirectory() as tmp:
         res = run_analysis_case(analysis_cases[case["base_case"]], analysis_cases, Path(tmp))
-        d = res["repo"].root / "experiments/cycle-1"
+        cyc = res["cycle"]
+        root = res["repo"].root
+        d = root / f"experiments/{cyc}"
         if case["decision"] is not None:
             a = json.loads((d / "analysis.json").read_text(encoding="utf-8"))
+            (d / "qualitative-review.md").write_text(
+                "# SYNTHETIC TEST FIXTURE — 정성 검토(합성)\n" + case.get("qualitative_status_line", "- 상태: VALID") + "\n", encoding="utf-8")
+            (root / f"approvals/{cyc}-decision.md").write_text("# SYNTHETIC TEST FIXTURE — 결정 승인 기록(합성)\n", encoding="utf-8")
             dec = {
-                "cycle_id": "cycle-1", "experiment_id": a["experiment_id"],
+                "cycle_id": cyc, "experiment_id": a["experiment_id"],
                 "plan_lock_sha256": bc.sha256_file(d / "plan.lock.json"),
                 "analysis_sha256": bc.sha256_file(d / "analysis.json"),
-                "qualitative_review_ref": "fixture: synthetic qualitative review",
+                "qualitative_review_ref": f"file:experiments/{cyc}/qualitative-review.md",
+                "qualitative_review_status": "VALID",
                 "proposal": a["proposal"], "approved_decision": a["proposal"],
                 "rationale": "합성 fixture 근거", "approved_by_role": "제품 책임자(합성 fixture)",
-                "approval_ref": "fixture: synthetic approval", "approved_at": "2027-01-07",
+                "approval_ref": f"file:approvals/{cyc}-decision.md", "approved_at": "2027-01-07",
                 "changed_sections": ["11 Cycle 1"], "limitations": ["합성 자료"], "evidence_based_validation": True,
             }
             dec.update(case["decision"])
             (d / "decision.json").write_text(json.dumps(dec, ensure_ascii=False, indent=2), encoding="utf-8")
+            if case.get("mutate_after_analysis"):
+                with (d / "observations.csv").open("a", encoding="utf-8") as f:
+                    f.write(case["mutate_after_analysis"] + "\n")
         code, out = run([SCRIPTS / "check_decision.py", d])
-    codes = re.findall(r"^FAIL\s+\[([A-Z_]+)\]", out, flags=re.M)
+    codes = re.findall(r"^(?:FAIL|CHECK)\s+\[([A-Z_]+)\]", out, flags=re.M)
     return {"exit": code, "codes": codes or (["OK"] if code == 0 else []), "out": out}

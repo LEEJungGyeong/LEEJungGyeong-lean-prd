@@ -1,0 +1,850 @@
+{
+  "_note": "I2.1 외부 검수 결함 IR01~IR14 회귀 사례(합성 자료). I2 사례(cycle_cases.json, prd_mutations.json)와 분리. before = I2 커밋 015c1c2 코드의 실제 결과(design/work/logs/I2.1-2026-12-12.md).",
+  "freeze_cases": [
+    {
+      "id": "IR01",
+      "desc": "hypotheses에 H1을 두 번 정의(둘 다 active)",
+      "plan": "E1",
+      "patch": {
+        "hypotheses": [
+          {
+            "id": "H1",
+            "status": "active",
+            "statement": "A(합성)"
+          },
+          {
+            "id": "H1",
+            "status": "active",
+            "statement": "B(합성)"
+          },
+          {
+            "id": "H2",
+            "status": "active",
+            "statement": "C(합성)"
+          }
+        ]
+      },
+      "expected_exit": 1,
+      "expected_code": "PLAN_CONTRACT"
+    },
+    {
+      "id": "IR01b",
+      "desc": "triggers에 T1을 두 번 정의",
+      "plan": "E1",
+      "patch": {
+        "triggers": [
+          {
+            "id": "T1",
+            "metric_id": "M1",
+            "condition": "fail",
+            "consecutive_cycles": 2,
+            "pivot_id": "P1"
+          },
+          {
+            "id": "T1",
+            "metric_id": "M1",
+            "condition": "fail",
+            "consecutive_cycles": 2,
+            "pivot_id": "P1"
+          }
+        ]
+      },
+      "expected_exit": 1,
+      "expected_code": "PLAN_CONTRACT"
+    },
+    {
+      "id": "IR02",
+      "desc": "E2 주지표·가드레일 ID를 서로 바꿈(종류 primary_guardrails는 같음)",
+      "plan": "E2",
+      "patch": {
+        "experiment.combination.primary_metric_ids": [
+          "M3"
+        ],
+        "experiment.combination.guardrail_metric_ids": [
+          "M2"
+        ]
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR03",
+      "desc": "PRD는 동의 필수, plan은 require_consent=false",
+      "plan": "E1",
+      "patch": {
+        "experiment.eligibility.require_consent": false
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR04",
+      "desc": "approval.approved_at=2027-02-30(존재하지 않는 날짜)",
+      "plan": "E1",
+      "patch": {
+        "approval.approved_at": "2027-02-30"
+      },
+      "expected_exit": 1,
+      "expected_code": "PLAN_CONTRACT"
+    },
+    {
+      "id": "IR05",
+      "desc": "E1(H1) 판정 지표 M1의 hypothesis_ids를 H2로",
+      "plan": "E1",
+      "patch": {
+        "metrics.0.hypothesis_ids": [
+          "H2"
+        ]
+      },
+      "expected_exit": 1,
+      "expected_code": "PLAN_CONTRACT"
+    },
+    {
+      "id": "IR08",
+      "desc": "PRD T1은 2사이클 연속, plan은 consecutive_cycles=1",
+      "plan": "E1",
+      "patch": {
+        "triggers.0.consecutive_cycles": 1
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR08b",
+      "desc": "E1(PRD 06 §1 마일스톤 MS0)을 plan에서 MS2로",
+      "plan": "E1",
+      "patch": {
+        "experiment.milestone_id": "MS2"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR09",
+      "desc": "트리거 pivot_id를 PRD에 없는 P999로",
+      "plan": "E1",
+      "patch": {
+        "triggers.0.pivot_id": "P999"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR10",
+      "desc": "관찰 기간 종료를 PRD 06 §4(2027-01-06)와 다른 2027-01-08로",
+      "plan": "E1",
+      "patch": {
+        "experiment.observation_window.end_at": "2027-01-08T00:00:00+09:00"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR11a",
+      "desc": "PRD 결측 보류, plan missing_policy=exclude",
+      "plan": "E1",
+      "patch": {
+        "metrics.0.missing_policy": "exclude"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR11b",
+      "desc": "PRD 허용값 0~100, plan valid_range.max=1000",
+      "plan": "E1",
+      "patch": {
+        "metrics.0.valid_range.max": "1000"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR11c",
+      "desc": "PRD 무효 조건 '기간 밖 자료 → 보류', plan out_of_window_policy=exclude",
+      "plan": "E1",
+      "patch": {
+        "experiment.out_of_window_policy": "exclude"
+      },
+      "expected_exit": 1,
+      "expected_code": "PRD_MISMATCH"
+    },
+    {
+      "id": "IR11d",
+      "desc": "[대조군] PRD 중복·결측 문구가 기계 비교 불가 → 동결은 하되 사람 확인 항목으로 보고",
+      "plan": "E1",
+      "prd_edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "- 중복·결측 처리: 같은 참여자 중복 제출은 보류, 미응답은 0으로 기록, 결측은 보류",
+          "new": "- 중복·결측 처리: 사전 규칙에 따라 담당자가 처리"
+        }
+      ],
+      "expected_exit": 0,
+      "expected_code": "HUMAN_REVIEW"
+    },
+    {
+      "id": "IR_OK_E1",
+      "desc": "[대조군] 정상 동결 E1",
+      "plan": "E1",
+      "patch": {},
+      "expected_exit": 0,
+      "expected_code": "FREEZE"
+    },
+    {
+      "id": "IR_OK_E2",
+      "desc": "[대조군] 정상 동결 E2(primary_guardrails, 낮을수록 좋은 M3)",
+      "plan": "E2",
+      "patch": {},
+      "expected_exit": 0,
+      "expected_code": "FREEZE"
+    }
+  ],
+  "analysis_cases": [
+    {
+      "id": "FAIL1",
+      "desc": "(이전 사이클용) M1 2/6 = 33% FAIL",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "combined_status": "FAIL",
+        "proposal": "HOLD"
+      }
+    },
+    {
+      "id": "PASS1",
+      "desc": "(이전 사이클용) D24와 같은 PASS 자료",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "combined_status": "PASS",
+        "proposal": "PERSEVERE"
+      }
+    },
+    {
+      "id": "IR07_CTRL",
+      "desc": "[대조군] cycle-1 FAIL → cycle-2 FAIL, T1(2연속) → PIVOT P1",
+      "plan": "E1",
+      "prior_case": "FAIL1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "PIVOT",
+        "pivot_id": "P1"
+      }
+    },
+    {
+      "id": "IR07a",
+      "desc": "같은 cycle을 먼저 분석한 결과를 이전 사이클로 전달(자기 참조)",
+      "plan": "E1",
+      "self_prior": true,
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "HOLD",
+        "not_proposal": "PIVOT",
+        "issues": [
+          "PRIOR_REJECTED"
+        ]
+      }
+    },
+    {
+      "id": "IR07b",
+      "desc": "T1이 3사이클 연속(PRD·plan 모두 3)인데 같은 이전 분석을 두 번 전달",
+      "plan": "E1",
+      "prd_edits_before_freeze": [
+        {
+          "file": "10-risks-and-pivot.md",
+          "old": "| T1 | M1 < 50% 이 2사이클 연속 | P1 |",
+          "new": "| T1 | M1 < 50% 이 3사이클 연속 | P1 |"
+        }
+      ],
+      "plan_patch": {
+        "triggers.0.consecutive_cycles": 3
+      },
+      "prior_case": "FAIL1",
+      "prior_twice": true,
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "HOLD",
+        "not_proposal": "PIVOT",
+        "issues": [
+          "PRIOR_REJECTED"
+        ]
+      }
+    },
+    {
+      "id": "IR07c",
+      "desc": "이전 사이클 PASS 분석의 status를 FAIL로 고쳐 다시 canonical 저장",
+      "plan": "E1",
+      "prior_case": "PASS1",
+      "tamper_prior": {
+        "status": "FAIL"
+      },
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "HOLD",
+        "not_proposal": "PIVOT",
+        "issues": [
+          "PRIOR_REJECTED"
+        ]
+      }
+    },
+    {
+      "id": "IR07d",
+      "desc": "이전 FAIL이 cycle-1, 현재가 cycle-3(cycle-2 없음, 연속성 끊김)",
+      "plan": "E1",
+      "prior_case": "FAIL1",
+      "current_cycle": "cycle-3",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,0,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "HOLD",
+        "not_proposal": "PIVOT",
+        "issues": [
+          "PRIOR_REJECTED"
+        ]
+      }
+    },
+    {
+      "id": "IR13a",
+      "desc": "observations.csv 헤더에 value 열이 두 번(DictReader는 마지막 값 사용)",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations_header": "participant_id,metric_id,observation_id,value,value,observed_at,is_virtual",
+      "observations": [
+        "P01,M1,o1,1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,0,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,0,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,1,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 1,
+        "validity": "INVALID",
+        "proposal": "HOLD",
+        "issues": [
+          "DATA_STRUCTURE"
+        ]
+      }
+    },
+    {
+      "id": "IR13b",
+      "desc": "관찰 행 하나에 초과 필드",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0,extra"
+      ],
+      "expected": {
+        "exit": 1,
+        "validity": "INVALID",
+        "proposal": "HOLD",
+        "issues": [
+          "DATA_STRUCTURE"
+        ]
+      }
+    },
+    {
+      "id": "IR13c",
+      "desc": "참여자 행 하나의 필드 누락(completed 없음)",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 1,
+        "validity": "INVALID",
+        "proposal": "HOLD",
+        "issues": [
+          "DATA_STRUCTURE"
+        ]
+      }
+    },
+    {
+      "id": "IR14",
+      "desc": "D24에서 적격 참여자 P05의 M1 관찰 행 자체를 삭제(참여자 단위 지표)",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "HOLD",
+        "proposal": "HOLD",
+        "issues": [
+          "MISSING_OBSERVATION"
+        ]
+      }
+    },
+    {
+      "id": "IR14_CTRL",
+      "desc": "[대조군] 세션 단위 M3: 적격 5명 중 P05의 M3 세션 없음 → 차단하지 않고 사람 확인 정보로 보고",
+      "plan": "E2",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P02,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P03,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P04,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P05,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P01,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P01,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P02,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P02,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P03,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P03,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P04,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P04,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P05,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P05,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P06,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P06,M3,s1,9,2027-01-12T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "PERSEVERE"
+      }
+    },
+    {
+      "id": "IR14_CTRL2",
+      "desc": "[대조군] 세션 단위 M3: P06은 M2 관찰만 있고 M3 세션 없음 → VALID, 정보 이슈",
+      "plan": "E2",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P02,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P03,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P04,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P05,M2,o1,1,2027-01-12T10:00:00+09:00,0",
+        "P01,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P01,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P02,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P02,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P03,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P03,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P04,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P04,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P05,M3,s1,8,2027-01-12T10:00:00+09:00,0",
+        "P05,M3,s2,8,2027-01-12T10:00:00+09:00,0",
+        "P06,M2,o1,1,2027-01-12T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "PERSEVERE",
+        "issues": [
+          "NO_OBSERVATION_FOR_PARTICIPANT"
+        ]
+      }
+    },
+    {
+      "id": "D24",
+      "desc": "(결정 사례 기반) 정상 PASS",
+      "plan": "E1",
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "combined_status": "PASS",
+        "proposal": "PERSEVERE"
+      }
+    },
+    {
+      "id": "D24_NOPROTO",
+      "desc": "(결정 사례 기반) protocol.md 없이 동결",
+      "plan": "E1",
+      "steps": {
+        "no_protocol": true
+      },
+      "participants": [
+        "P01,C1,0,1,ok,1,1",
+        "P02,C1,0,1,ok,1,1",
+        "P03,C1,0,1,ok,1,1",
+        "P04,C1,0,1,ok,1,1",
+        "P05,C1,0,1,ok,1,1",
+        "P06,C1,0,1,ok,1,1"
+      ],
+      "observations": [
+        "P01,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P02,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P03,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P04,M1,o1,1,2027-01-04T10:00:00+09:00,0",
+        "P05,M1,o1,0,2027-01-04T10:00:00+09:00,0",
+        "P06,M1,o1,1,2027-01-04T10:00:00+09:00,0"
+      ],
+      "expected": {
+        "exit": 0,
+        "validity": "VALID",
+        "proposal": "PERSEVERE",
+        "issues": [
+          "PROTOCOL_NOT_IN_LOCK"
+        ]
+      }
+    }
+  ],
+  "decision_cases": [
+    {
+      "id": "IR06_CTRL",
+      "desc": "[대조군] 정상 분석 + 로컬 근거 파일 + 정성 VALID",
+      "base_case": "D24",
+      "decision": {},
+      "expected_exit": 0,
+      "expected_code": "OK"
+    },
+    {
+      "id": "IR06a",
+      "desc": "qualitative_review_ref가 없는 파일",
+      "base_case": "D24",
+      "decision": {
+        "qualitative_review_ref": "file:experiments/cycle-1/no-such-review.md"
+      },
+      "expected_exit": 1,
+      "expected_code": "REF_NOT_FOUND"
+    },
+    {
+      "id": "IR06b",
+      "desc": "approval_ref가 없는 파일",
+      "base_case": "D24",
+      "decision": {
+        "approval_ref": "file:approvals/no-such-approval.md"
+      },
+      "expected_exit": 1,
+      "expected_code": "REF_NOT_FOUND"
+    },
+    {
+      "id": "IR06c",
+      "desc": "분석 후 observations.csv에 행 추가(원자료 변경)",
+      "base_case": "D24",
+      "decision": {},
+      "mutate_after_analysis": "P06,M1,o2,1,2027-01-05T10:00:00+09:00,0",
+      "expected_exit": 1,
+      "expected_code": "INPUT_CHANGED"
+    },
+    {
+      "id": "IR06d",
+      "desc": "cycle_id가 실제 디렉터리와 다름",
+      "base_case": "D24",
+      "decision": {
+        "cycle_id": "cycle-9"
+      },
+      "expected_exit": 1,
+      "expected_code": "CYCLE_MISMATCH"
+    },
+    {
+      "id": "IR06e",
+      "desc": "approved_at=2026-99-99",
+      "base_case": "D24",
+      "decision": {
+        "approved_at": "2026-99-99"
+      },
+      "expected_exit": 1,
+      "expected_code": "FIELDS"
+    },
+    {
+      "id": "IR06f",
+      "desc": "정성 검토 INVALID인데 실험 근거로 PERSEVERE",
+      "base_case": "D24",
+      "decision": {
+        "qualitative_review_status": "INVALID"
+      },
+      "qualitative_status_line": "- 상태: INVALID",
+      "expected_exit": 1,
+      "expected_code": "QUALITATIVE_NOT_VALID"
+    },
+    {
+      "id": "IR06g",
+      "desc": "protocol.md 없이 동결된 실험을 실험 근거로 확정",
+      "base_case": "D24_NOPROTO",
+      "decision": {},
+      "expected_exit": 1,
+      "expected_code": "NO_PROTOCOL"
+    },
+    {
+      "id": "IR06h",
+      "desc": "승인 근거 형식이 아님(자유 문자열)",
+      "base_case": "D24",
+      "decision": {
+        "approval_ref": "synthetic approval note"
+      },
+      "expected_exit": 1,
+      "expected_code": "REF_INVALID"
+    },
+    {
+      "id": "IR06i",
+      "desc": "[대조군] 외부 승인 근거(url:) — 확정 허용, 사람 확인 항목으로 표시",
+      "base_case": "D24",
+      "decision": {
+        "approval_ref": "url:https://example.invalid/approvals/cycle-1"
+      },
+      "expected_exit": 0,
+      "expected_code": "EXTERNAL_REF"
+    },
+    {
+      "id": "IR06j",
+      "desc": "정성 검토 파일은 HOLD인데 decision 필드는 VALID",
+      "base_case": "D24",
+      "decision": {},
+      "qualitative_status_line": "- 상태: HOLD",
+      "expected_exit": 1,
+      "expected_code": "QUALITATIVE_MISMATCH"
+    },
+    {
+      "id": "IR06k",
+      "desc": "[대조군] 정성 HOLD를 반영해 HOLD로 결정 — 허용",
+      "base_case": "D24",
+      "decision": {
+        "qualitative_review_status": "HOLD",
+        "approved_decision": "HOLD"
+      },
+      "qualitative_status_line": "- 상태: HOLD",
+      "expected_exit": 0,
+      "expected_code": "OK"
+    }
+  ],
+  "validator_cases": [
+    {
+      "id": "IR12",
+      "desc": "T2 조건을 'M2 반응 저조 시'로(숫자는 M2의 2뿐)",
+      "edits": [
+        {
+          "file": "10-risks-and-pivot.md",
+          "old": "| T2 | M2 < 40% 이 2사이클 연속 | P2 |",
+          "new": "| T2 | M2 반응 저조 시 | P2 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C10"
+      ]
+    },
+    {
+      "id": "IR12b",
+      "desc": "T2 연속 횟수 없음",
+      "edits": [
+        {
+          "file": "10-risks-and-pivot.md",
+          "old": "| T2 | M2 < 40% 이 2사이클 연속 | P2 |",
+          "new": "| T2 | M2 < 40% 이면 | P2 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C10"
+      ]
+    },
+    {
+      "id": "IR12c",
+      "desc": "T2 연결 옵션 비움",
+      "edits": [
+        {
+          "file": "10-risks-and-pivot.md",
+          "old": "| T2 | M2 < 40% 이 2사이클 연속 | P2 |",
+          "new": "| T2 | M2 < 40% 이 2사이클 연속 | — |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C10"
+      ]
+    },
+    {
+      "id": "IR12_CTRL",
+      "desc": "[대조군] 정상 fixture",
+      "edits": [],
+      "expected_exit": 0,
+      "expected_tags": []
+    }
+  ]
+}

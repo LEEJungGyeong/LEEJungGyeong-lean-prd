@@ -10,7 +10,7 @@ import hashlib
 import json
 import re
 import subprocess
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
@@ -25,6 +25,40 @@ WEIGHTINGS = {"per_observation", "per_participant"}
 PAIRS = {("gte", "lt"), ("lte", "gt")}
 H_STATUS = {"active", "validated", "rejected", "retired", "on_hold"}
 AI_ROLE_RE = re.compile(r"\b(ai|claude|assistant|gpt|llm|bot|agent)\b|자동|에이전트", re.I)
+
+
+# 근거 참조 형식 (I2.1 IR06). file:은 저장소 루트 기준 상대 경로로 존재를 기계 확인한다.
+# url:/issue:는 외부 근거이며 형식만 확인하고, 내용 확인은 사람이 한다.
+REF_RE = re.compile(r"^(file):(?!/)(?!.*\.\.)(\S.*)$|^(url):(https://\S+)$|^(issue):([\w.-]+/[\w.-]+#\d+)$")
+
+
+def ref_kind(ref) -> tuple[str | None, str]:
+    m = REF_RE.match(ref) if isinstance(ref, str) else None
+    if not m:
+        return None, ""
+    g = [x for x in m.groups() if x is not None]
+    return g[0], g[1]
+
+
+def real_date(value, where: str) -> date:
+    """YYYY-MM-DD 이고 실제로 존재하는 날짜 (IR04)."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ContractError(f"{where}: YYYY-MM-DD → {value!r}")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as e:
+        raise ContractError(f"{where}: 존재하지 않는 날짜 → {value!r}") from e
+
+
+def unique_ids(items, where: str) -> list:
+    """객체 배열의 id를 사전에 넣기 전에 중복 검사 (IR01)."""
+    if not isinstance(items, list):
+        raise ContractError(f"{where}: 배열이어야 함")
+    ids = [text(x.get("id") if isinstance(x, dict) else None, f"{where}[].id") for x in items]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise ContractError(f"{where}: id 중복 {dup}")
+    return ids
 
 
 class ContractError(Exception):
@@ -146,11 +180,15 @@ def validate_plan(plan: dict) -> dict:
     segs = plan.get("segments")
     if not isinstance(segs, list) or not segs:
         raise ContractError("segments: 1개 이상 필요")
-    seg_ids = str_list([s.get("id") for s in segs], "segments[].id")
+    seg_ids = unique_ids(segs, "segments")
 
     hyps = plan.get("hypotheses")
     if not isinstance(hyps, list) or not hyps:
         raise ContractError("hypotheses: 1개 이상 필요")
+    unique_ids(hyps, "hypotheses")
+    unique_ids(plan.get("metrics") or [], "metrics")
+    unique_ids(plan.get("triggers") or [], "triggers")
+    unique_ids(plan.get("kill_rules") or [], "kill_rules")
     h_status = {}
     for h in hyps:
         hid = text(h.get("id"), "hypotheses[].id")
@@ -221,6 +259,13 @@ def validate_plan(plan: dict) -> dict:
     decision = [m for m in mids if metrics[m]["mode"] == "decision"]
     if not decision:
         raise ContractError(f"{eid}: 판정(decision) 지표가 없음")
+    # IR05: 판정 지표의 가설과 실험 가설의 연결
+    for mid in decision:
+        if not set(metrics[mid]["hypothesis_ids"]) & set(e["hypothesis_ids"]):
+            raise ContractError(f"{eid}: 판정 지표 {mid}의 가설 {metrics[mid]['hypothesis_ids']}가 실험 가설 {e['hypothesis_ids']}와 연결되지 않음")
+    for h in e["hypothesis_ids"]:
+        if not any(h in metrics[m]["hypothesis_ids"] for m in decision):
+            raise ContractError(f"{eid}: 실험 가설 {h}를 판정하는 지표가 없음")
     text(e.get("milestone_id"), "experiment.milestone_id")
     for s in str_list(e.get("target_segment_ids"), "experiment.target_segment_ids"):
         if s not in seg_ids:
@@ -256,8 +301,8 @@ def validate_plan(plan: dict) -> dict:
 
     for t in plan.get("triggers") or []:
         tid = text(t.get("id"), "triggers[].id")
-        if t.get("metric_id") not in decision and t.get("metric_id") not in metrics:
-            raise ContractError(f"{tid}: 정의되지 않은 지표 {t.get('metric_id')}")
+        if t.get("metric_id") not in decision:
+            raise ContractError(f"{tid}: 이 실험의 판정 지표가 아님 → {t.get('metric_id')}")
         if t.get("condition") not in ("fail", "grey"):
             raise ContractError(f"{tid}.condition은 fail/grey")
         integer(t.get("consecutive_cycles"), f"{tid}.consecutive_cycles", 1)
@@ -270,9 +315,9 @@ def validate_plan(plan: dict) -> dict:
     role = text(ap.get("approved_by_role"), "approval.approved_by_role")
     if AI_ROLE_RE.search(role):
         raise ContractError(f"approval.approved_by_role: AI는 승인자가 될 수 없음 → {role!r}")
-    text(ap.get("approval_ref"), "approval.approval_ref")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(ap.get("approved_at", ""))):
-        raise ContractError("approval.approved_at: YYYY-MM-DD")
+    if ref_kind(text(ap.get("approval_ref"), "approval.approval_ref"))[0] is None:
+        raise ContractError(f"approval.approval_ref: file:<저장소 상대 경로> / url:https://… / issue:<owner/repo>#<번호> 중 하나 → {ap.get('approval_ref')!r}")
+    real_date(ap.get("approved_at"), "approval.approved_at")
     return {"metrics": metrics, "decision": decision, "h_status": h_status, "window": (st, en)}
 
 
