@@ -5,6 +5,7 @@ validate_prd.py — lean-prd 스킬이 생성한 docs/prd/ 의 *형식*을 검�
 사용법:
     python3 validate_prd.py docs/prd            # 검사
     python3 validate_prd.py docs/prd --strict   # 경고(WARN)도 실패로 처리
+    python3 validate_prd.py docs/prd --base <이전 PRD 사본>   # (I2) C09 이력 보존 비교
 
 검사하는 것 (형식):
     - 12개 파일 존재, 파일명 규격
@@ -379,6 +380,13 @@ CUSTOM_RULES: list = [
     # rule_team_fte,
 ]
 
+# 자체 규칙 C01~C09 (I2): 같은 폴더 prd_rules.py. 원본 기본 규칙은 수정하지 않는다.
+# python3 -I 는 스크립트 폴더를 sys.path에 넣지 않으므로 직접 추가한다.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prd_rules  # noqa: E402
+
+CUSTOM_RULES.extend(prd_rules.CUSTOM_RULES)
+
 # ---------------------------------------------------------------------------
 
 
@@ -391,6 +399,14 @@ def main(argv: list[str]) -> int:
     if not prd.is_dir():
         print(f"디렉터리 없음: {prd}")
         return 2
+    # (I2 추가) --base <이전 PRD 디렉터리>: C09 이력 보존 비교
+    if "--base" in argv:
+        i = argv.index("--base")
+        base = Path(argv[i + 1]) if i + 1 < len(argv) else None
+        if base is None or not base.is_dir():
+            print(f"--base 디렉터리 없음: {base}")
+            return 2
+        prd_rules.OPTIONS["base"] = str(base)
 
     r = Report()
     for rule in BASE_RULES + CUSTOM_RULES:

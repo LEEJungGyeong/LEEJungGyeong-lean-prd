@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "plan_revision": 1,
+  "_synthetic": "SYNTHETIC TEST FIXTURE — 실제 실험·사용자 자료 아님",
+  "product": {
+    "name": "모임조율(합성)",
+    "version": "0.2"
+  },
+  "segments": [
+    {
+      "id": "C1",
+      "label": "스터디 일정 담당자(합성)"
+    },
+    {
+      "id": "C2",
+      "label": "동호회 운영자(합성)"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H1",
+      "status": "active",
+      "statement": "일정 담당자가 링크를 공유하고 구성원이 응답한다(합성)"
+    },
+    {
+      "id": "H2",
+      "status": "active",
+      "statement": "링크로 메신저 투표보다 빨리 확정하고 다시 쓴다(합성)"
+    },
+    {
+      "id": "H4",
+      "status": "rejected",
+      "statement": "자동 추천 시간을 수락한다(합성, Cycle 1 기각)"
+    }
+  ],
+  "kill_rules": [
+    {
+      "id": "K1",
+      "description": "세그먼트 2개에서 연속 H1 기각",
+      "manual_review_required": true
+    }
+  ],
+  "approval": {
+    "approved_by_role": "제품 책임자(합성 fixture)",
+    "approved_at": "2027-01-03",
+    "approval_ref": "fixture: synthetic approval note"
+  },
+  "metrics": [
+    {
+      "id": "M1",
+      "mode": "decision",
+      "hypothesis_ids": [
+        "H1"
+      ],
+      "unit": "percent",
+      "observation_unit": "participant",
+      "aggregation": "proportion",
+      "weighting": "per_observation",
+      "valid_range": {
+        "min": "0",
+        "max": "100"
+      },
+      "missing_policy": "hold",
+      "duplicate_policy": "hold",
+      "pass": {
+        "op": "gte",
+        "value": "70"
+      },
+      "fail": {
+        "op": "lt",
+        "value": "50"
+      }
+    }
+  ],
+  "experiment": {
+    "id": "E1",
+    "hypothesis_ids": [
+      "H1"
+    ],
+    "metric_ids": [
+      "M1"
+    ],
+    "milestone_id": "MS0",
+    "target_segment_ids": [
+      "C1"
+    ],
+    "min_participants": 5,
+    "min_observations_by_metric": {
+      "M1": 5
+    },
+    "observation_window": {
+      "start_at": "2027-01-04T00:00:00+09:00",
+      "end_at": "2027-01-06T00:00:00+09:00"
+    },
+    "out_of_window_policy": "hold",
+    "eligibility": {
+      "require_consent": true,
+      "require_completed": true
+    },
+    "combination": {
+      "kind": "all",
+      "primary_metric_ids": [],
+      "guardrail_metric_ids": []
+    }
+  },
+  "triggers": [
+    {
+      "id": "T1",
+      "metric_id": "M1",
+      "condition": "fail",
+      "consecutive_cycles": 2,
+      "pivot_id": "P1"
+    }
+  ]
+}

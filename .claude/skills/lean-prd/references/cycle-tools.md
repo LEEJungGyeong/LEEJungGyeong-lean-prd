@@ -1,0 +1,68 @@
+# cycle 도구와 자료 형식 (V1)
+
+cycle 모드에서 `plan.json`·자료 CSV·`decision.json`을 만들 때 읽으세요. 계약 원문은 `design/architecture/07_DATA_CONTRACT.md` §4·§7·§8과 `11_IMPLEMENTATION_CLARIFICATIONS.md` AR03~AR06이며, 이 파일은 V1 스크립트가 실제로 받는 형식을 요약합니다. 실제 예시는 `tests/fixtures/cycle/plan_E1.json`, `plan_E2.json`(합성 시험 자료)을 보세요.
+
+## 1. 흐름
+
+```
+protocol.md(사람이 읽는 인용) + plan.json(같은 값) → 사용자 승인(approval) → freeze_experiment.py → git commit(사용자)
+→ 자료 수집 → participants.csv, observations.csv → analyze_cycle.py → analysis.json(제안)
+→ 정성 검토 → 사용자 결정 → decision.json → check_decision.py → 변경 보호 절차로 PRD 갱신
+```
+
+| 스크립트 | 종료 코드 |
+|---|---|
+| `freeze_experiment.py --source P --experiment E# --out DIR --prd docs/prd` | 0 동결 · 1 계약 위반·PRD 불일치·기존 lock 있음 · 2 호출/경로 오류 |
+| `analyze_cycle.py DIR --out DIR/analysis.json --prd docs/prd [--prior A.json ...]` | 0 분석 산출(HOLD/SIMULATED/INVALID 상태 포함) · 1 lock 변조·계약·CSV 구조 오류 · 2 호출/경로 오류 |
+| `check_decision.py DIR` | 0 확정 조건 충족 · 1 확정 차단 · 2 호출/경로 오류 |
+
+어느 스크립트도 PRD를 고치거나 git commit을 하지 않습니다. 해시와 commit은 변경 탐지와 시간 순서의 자료일 뿐, 승인이나 자료가 진짜라는 증명은 아닙니다.
+
+## 2. plan.json
+
+- UTF-8 JSON. 중복 키, NaN/Infinity, **부동소수 숫자 금지**: 소수는 문자열(`"70"`, `"0.35"`)로, 인원·횟수는 정수로 씁니다.
+- 지원 값: `unit` percent·ratio·minutes·seconds·hours·count·score·krw·days / `observation_unit` participant·review·item·session·`custom:<키>` / `aggregation` proportion·mean·count / `weighting` per_observation·per_participant.
+- `pass`/`fail`은 `{"op":"gte","value":"70"}`·`{"op":"lt","value":"50"}`(높을수록 좋음) 또는 `lte`·`gt`(낮을수록 좋음).
+- 05 계약 표기와의 대응: `%`→percent, 단위 없음→ratio, `분`→minutes, `초`→seconds, `시간`→hours, `명`·`건`·`회`→count, `점`→score, `원`→krw, `일`→days.
+
+| 위치 | 필수 필드 |
+|---|---|
+| 최상위 | `schema_version` "1.0", `plan_revision`(정수 ≥1), `product{name,version}`, `segments[{id,label}]`, `hypotheses[{id,status,statement}]`, `metrics[]`, `experiment{}`, `triggers[]`, `kill_rules[]`, `approval{}` |
+| hypotheses.status | active / validated / rejected / retired / on_hold. 실험 대상 H는 active만 |
+| metrics[] | `id, mode(decision/observe_only), hypothesis_ids, unit, observation_unit, aggregation, weighting(proportion·mean), valid_range{min,max}(집계 결과 범위), observation_range{min,max}(mean의 원관찰 범위), missing_policy(hold/exclude), duplicate_policy(hold), pass, fail`. count는 `count_key` participant/observation |
+| experiment | `id, hypothesis_ids, metric_ids, milestone_id, target_segment_ids, min_participants, min_observations_by_metric{M#:정수}`(판정 지표와 같은 키), `observation_window{start_at,end_at}`(시간대 포함 ISO8601, 시작 포함·종료 제외), `out_of_window_policy`(hold/exclude), `eligibility{require_consent,require_completed}`, `combination{kind, primary_metric_ids, guardrail_metric_ids}` |
+| combination | `all`/`any`: 두 목록 모두 빈 배열. `primary_guardrails`: 주지표 1개 + 가드레일 ≥1이 판정 지표 집합을 중복 없이 정확히 구성 |
+| triggers[] | `id, metric_id, condition(fail/grey), consecutive_cycles, pivot_id` |
+| kill_rules[] | `id, description, manual_review_required: true` (자동 Kill 없음) |
+| approval | `approved_by_role`(사람 역할, AI 불가), `approved_at` YYYY-MM-DD, `approval_ref`(승인 근거 위치) |
+
+동결 시 PRD와 대조하는 값: 판정 지표의 단위·통과/실패 연산자와 값·관찰 단위·집계 방식(05 계약), 대상 세그먼트·최소 참여자·최소 관찰 수·결합 종류(06 E# 블록), 06 §3 행 존재, 대상 H의 `[활성]` 상태.
+
+## 3. 자료 CSV (cycle 디렉터리)
+
+`participants.csv`: `participant_id, segment_id, is_virtual, eligible, eligibility_reason, consent_recorded, completed` — 0/1 값, 참여자 ID 중복 금지, 비식별 ID만.
+
+`observations.csv`: `participant_id, metric_id, observation_id, value, observed_at, is_virtual` — 키 (participant_id, metric_id, observation_id) 중복 금지. proportion 관찰값은 0/1, mean 관찰값은 유한한 수. 관찰 단위가 participant면 참여자당 1개. 참여자와 관찰의 is_virtual가 다르면 INVALID.
+
+사전 규칙에 없는 중복·결측·기간 밖 자료·미정의 ID는 임의로 지우거나 0으로 바꾸지 않고 HOLD입니다. 원자료는 수정하지 않습니다.
+
+## 4. analysis.json 읽는 법
+
+| 필드 | 의미 |
+|---|---|
+| `validity` | VALID / HOLD / INVALID / SIMULATED. VALID가 아니면 모든 지표 status=INVALID, `combined_status`=INVALID, 제안 HOLD(또는 SIMULATED) |
+| `counts` | 전체·고유·실제·가상·실제 적격 수, `min_participants_effective`=max(5, 계획 최소), 지표별 참여자/관찰 수 |
+| `metrics[]` | 값(표시용 4자리)과 `value_exact`(분수), n_participants·n_observations, status, reason. 판정은 반올림 전 분수로 |
+| `issues[]` | `severity` INVALID/HOLD/INFO와 코드: NO_FREEZE_EVIDENCE, DATA_NOT_AFTER_FREEZE, LOCK_CHANGED_AFTER_FREEZE, LOCK_HASH_MISMATCH, PROTOCOL_CHANGED_AFTER_FREEZE(동결 시 protocol.md 해시와 다름), DUPLICATE_PARTICIPANT, DUPLICATE_OBSERVATION, UNKNOWN_*, INVALID_BOOLEAN, INVALID_VALUE, MISSING_VALUE, OUT_OF_RANGE, OUT_OF_WINDOW, VIRTUAL_MISMATCH, INSUFFICIENT_SAMPLE, PRD_CRITERIA_DIFFER(정보: 현재 PRD 기준이 동결 기준과 다름 — 판정에는 동결 기준만 사용) 등 |
+| `proposal` | PERSEVERE / PIVOT(`pivot_id`) / HOLD(재실험·보류) / SIMULATED. KILL은 자동 제안하지 않음 |
+| `simulated` | 가상 자료 별도 집계(실제 결정 근거 아님) |
+| `decision_final` | 항상 false |
+
+연속 Pivot 트리거는 `--prior`로 준 이전 분석 중 VALID이고 지표 정의 해시가 같은(비교 가능한) 사이클만 연속으로 셉니다.
+
+## 5. decision.json
+
+사람이 결정한 내용을 그대로 적습니다. 필수: `cycle_id, experiment_id, plan_lock_sha256, analysis_sha256, qualitative_review_ref, proposal(analysis와 같게), approved_decision(PERSEVERE/PIVOT/KILL/HOLD/RERUN), rationale, approved_by_role, approval_ref, approved_at, changed_sections[], limitations[], evidence_based_validation(true/false)`.
+
+- `evidence_based_validation: true`(실험 근거 결정)는 analysis가 VALID이고 결정이 제안·HOLD·RERUN일 때만 확정됩니다. 승인을 받아도 무효 실험은 유효해지지 않습니다.
+- 실험 근거와 다른 사업 판단은 `false`로 적고 11 로그에 "전략 판단 — 실험 근거 아님"을 따로 남깁니다. 이 경우 가설 상태를 검증·기각으로 바꾸지 않습니다.

@@ -1,19 +1,52 @@
 # (가점 항목) PR마다 PRD 형식 검증을 자동 실행한다.
 # 강의 Section 08 "GitHub Actions로 메트릭 자동 수집"과 같은 원리:
 # 사람이 잊어도 파이프라인이 규격 위반을 잡는다.
+#
+# I2 변경 (원본: commit d637b69의 이 파일):
+#  - 원본은 `validate_prd.py ... | tee`를 pipefail 없이 실행해 검증이 실패해도 step이 성공했다(종료 코드 소실).
+#    → shell: bash + set -o pipefail 로 validator 종료 코드를 그대로 전파
+#  - 회귀 테스트 job(tests) 추가: 정상/오류 fixture, 동결·분석 시험
+#  - docs/prd가 아직 없으면 NOT_READY로 기록하고 생략. 제출 태그(v*)에서 없으면 실패 (AR12)
+#  - 검증 로그는 성공/실패와 무관하게 artifact로 보존
 name: Validate PRD
 
 on:
   pull_request:
     paths:
       - "docs/prd/**"
-      - ".claude/skills/lean-prd/scripts/**"
+      - ".claude/skills/lean-prd/**"
+      - "tests/**"
+      - ".github/workflows/validate-prd.yml"
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "docs/prd/**"
+      - ".claude/skills/lean-prd/**"
+      - "tests/**"
+      - ".github/workflows/validate-prd.yml"
+  workflow_dispatch:
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Regression tests (synthetic fixtures)
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s tests -v 2>&1 | tee test-results.txt
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-tests
+          path: test-results.txt
+
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -22,11 +55,28 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate PRD structure
+        id: validate
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd | tee docs/prd/VALIDATION.txt
+          # BEGIN validate-script
+          set -o pipefail
+          mkdir -p validation
+          # 스타터의 docs/prd/README.md는 PRD가 아니다. 번호 파일(00-*.md … 11-*.md)이 하나라도 있으면 검증한다
+          if ! ls docs/prd/[0-9][0-9]-*.md >/dev/null 2>&1; then
+            if [ "${REF_TYPE:-}" = "tag" ]; then
+              echo "FAIL: 제출 태그인데 docs/prd PRD가 없음" | tee validation/VALIDATION.txt
+              exit 1
+            fi
+            echo "NOT_READY: docs/prd PRD가 아직 없음 — PRD 검증 생략(테스트 job은 실행)" | tee validation/VALIDATION.txt
+            exit 0
+          fi
+          python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd | tee validation/VALIDATION.txt
+          # END validate-script
       - name: Upload validation report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: prd-validation
-          path: docs/prd/VALIDATION.txt
+          path: validation/VALIDATION.txt

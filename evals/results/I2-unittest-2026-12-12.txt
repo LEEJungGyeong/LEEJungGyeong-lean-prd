@@ -1,0 +1,31 @@
+test_d25_failure_propagates_and_log_kept (test_ci.TestCiPropagation.test_d25_failure_propagates_and_log_kept) ... ok
+test_d25b_original_command_masked_failure (test_ci.TestCiPropagation.test_d25b_original_command_masked_failure)
+원본 workflow 명령(pipefail 없음)은 검증 실패를 숨긴다 — 수정 전 결함 재현. ... ok
+test_not_ready_and_tag (test_ci.TestCiPropagation.test_not_ready_and_tag) ... ok
+test_starter_readme_only_is_not_ready (test_ci.TestCiPropagation.test_starter_readme_only_is_not_ready)
+스타터 docs/prd/README.md만 있으면 PRD가 아니므로 NOT_READY (I2 2차 점검에서 발견한 결함의 회귀 시험). ... ok
+test_valid_prd_passes (test_ci.TestCiPropagation.test_valid_prd_passes) ... ok
+test_workflow_has_tests_job_and_pipefail (test_ci.TestCiPropagation.test_workflow_has_tests_job_and_pipefail) ... ok
+test_cases (test_cycle.TestAnalysis.test_cases) ... ok
+test_cases (test_cycle.TestDecision.test_cases) ... ok
+test_d18_boundaries_exact (test_cycle.TestEngine.test_d18_boundaries_exact)
+D18: 70/50 경계에서 70, 69.999, 50, 49.999 → PASS/GREY/GREY/FAIL, 반올림 전 비교. ... ok
+test_d19_lower_is_better (test_cycle.TestEngine.test_d19_lower_is_better)
+D19: 낮을수록 좋음(통과 ≤10, 실패 >20): 10/11/20/21 → PASS/GREY/GREY/FAIL. ... ok
+test_d20_combination (test_cycle.TestEngine.test_d20_combination) ... ok
+test_json_strict (test_cycle.TestEngine.test_json_strict) ... ok
+test_cases (test_cycle.TestFreeze.test_cases) ... ok
+test_base_rules_unchanged_on_starter_empty (test_validator.TestCli.test_base_rules_unchanged_on_starter_empty)
+원본 기본 규칙 결과(I0 기록: 빈 docs/prd → FAIL 7)가 유지되는지. 자체 규칙은 입력 없으면 WARN으로 생략. ... ok
+test_usage_exit_2 (test_validator.TestCli.test_usage_exit_2) ... ok
+test_cases (test_validator.TestMutations.test_cases) ... ok
+test_history (test_validator.TestMutations.test_history) ... ok
+test_korean_particle_id (test_validator.TestParsers.test_korean_particle_id)
+원본 \bH\d+\b는 'H4는'을 못 잡는다(I2-F01). 자체 규칙은 잡아야 한다. ... ok
+test_mentions_attribution (test_validator.TestParsers.test_mentions_attribution) ... ok
+test_threshold (test_validator.TestParsers.test_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 9.288s
+
+OK

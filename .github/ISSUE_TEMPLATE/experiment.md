@@ -20,7 +20,7 @@ will achieve **[this outcome]**.
 ## Experiment Design
 - **Experiment ID**: E#
 - **Type**: A/B Test / Feature Flag / Prototype / Interview / Landing page
-- **Milestone**: M#
+- **Milestone**: MS#
 - **Duration**: [ ] days
 - **Sample Size**: [ ] (근거: )
 

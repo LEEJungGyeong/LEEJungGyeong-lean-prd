@@ -1,0 +1,502 @@
+{
+  "_note": "SYNTHETIC TEST FIXTURE. 사전 등록된 오류 fixture: 정상 fixture(tests/fixtures/prd_valid)에서 핵심 오류 하나만 바꾼다. expected_tags는 FAIL 줄의 첫 [태그] 집합과 정확히 같아야 한다(다른 규칙의 부수 FAIL이 있으면 그 원인도 명시). 결과를 본 뒤 유리하게 바꾸지 않는다.",
+  "cases": [
+    {
+      "id": "D01",
+      "spec": "04 §3 D01",
+      "desc": "정상 12개 파일",
+      "edits": [],
+      "expected_exit": 0,
+      "expected_tags": []
+    },
+    {
+      "id": "D02",
+      "spec": "04 §3 D02",
+      "desc": "08 파일 삭제",
+      "delete": "08-tech-stack.md",
+      "edits": [],
+      "expected_exit": 1,
+      "expected_tags": [
+        "files",
+        "stack"
+      ],
+      "why_multi": "원본 rule_tech_stack_table이 빈 08을 '표 없음'으로도 보고"
+    },
+    {
+      "id": "D03a",
+      "spec": "04 §3 D03",
+      "desc": "10 필수 헤딩 '## 4. Kill 조건' 삭제",
+      "edits": [
+        {
+          "file": "10-risks-and-pivot.md",
+          "old": "## 4. Kill 조건\n",
+          "new": ""
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "heading"
+      ]
+    },
+    {
+      "id": "D03b",
+      "spec": "04 §3 D03",
+      "desc": "07 메타 헤더 줄 삭제",
+      "edits": [
+        {
+          "file": "07-team.md",
+          "old": "| 제품 | 버전 | 최종 수정 | 관련 가설 |\n",
+          "new": ""
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "meta"
+      ]
+    },
+    {
+      "id": "D04a",
+      "spec": "04 §3 D04",
+      "desc": "03 In '시간 확정 알림'의 H 제거",
+      "edits": [
+        {
+          "file": "03-solution-and-mvp.md",
+          "old": "| 시간 확정 알림 | In | H2 | |",
+          "new": "| 시간 확정 알림 | In | — | |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "MVP",
+        "C07"
+      ],
+      "why_multi": "원본 [MVP]와 자체 C07이 같은 원인을 각각 보고"
+    },
+    {
+      "id": "D04b",
+      "spec": "04 §3 D04",
+      "desc": "03 In H1 → 존재하지 않는 H99",
+      "edits": [
+        {
+          "file": "03-solution-and-mvp.md",
+          "old": "| 가능 시간 입력 링크 | In | H1 | |",
+          "new": "| 가능 시간 입력 링크 | In | H99 | |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C02"
+      ],
+      "note": "원본은 01에 없는 H를 WARN으로만 보고(exit 0이 됨) — 자체 C02가 FAIL로 차단"
+    },
+    {
+      "id": "D05a",
+      "spec": "04 §3 D05",
+      "desc": "H3 중복 정의",
+      "edits": [
+        {
+          "file": "01-problem-and-hypotheses.md",
+          "old": "| H4 | 가치 |",
+          "new": "| H3 | 성장 | [활성] 중복 행 | M4 | 3 | 3 | 9 | 3 |\n| H4 | 가치 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C02"
+      ]
+    },
+    {
+      "id": "D05b",
+      "spec": "04 §3 D05",
+      "desc": "활성 H3의 실험(E) 블록 연결 제거",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "### E3 — H3 검증",
+          "new": "### E3 — 성장 검증"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C03"
+      ]
+    },
+    {
+      "id": "D05c",
+      "spec": "04 §3 D05",
+      "desc": "활성 H3의 마일스톤 연결 제거(MS3 검증 가설 H3→H2)",
+      "edits": [
+        {
+          "file": "09-milestones.md",
+          "old": "- 검증 가설: H3",
+          "new": "- 검증 가설: H2"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C03"
+      ]
+    },
+    {
+      "id": "D06",
+      "spec": "04 §3 D06",
+      "desc": "05 통과 70, 06 통과 60",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "| E1 | M1 | 70% | 50% |",
+          "new": "| E1 | M1 | 60% | 50% |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C05"
+      ]
+    },
+    {
+      "id": "D07a",
+      "spec": "04 §3 D07",
+      "desc": "06 §3 단위 %→분수(0.7/0.5)",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "| E1 | M1 | 70% | 50% |",
+          "new": "| E1 | M1 | 0.7 | 0.5 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C05"
+      ]
+    },
+    {
+      "id": "D07b",
+      "spec": "04 §3 D07",
+      "desc": "06 §3 낮을수록 좋은 M3의 연산자 제거(≥로 해석, 방향 반대)",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "| E2 | M3 | ≤ 10분 | > 20분 |",
+          "new": "| E2 | M3 | 10분 | 20분 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C05"
+      ]
+    },
+    {
+      "id": "D07c",
+      "spec": "04 §3 D07",
+      "desc": "05 M3 계약 비교 방향을 '높을수록'으로(연산자와 모순)",
+      "edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "- 비교 방향: 낮을수록 좋음",
+          "new": "- 비교 방향: 높을수록 좋음"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C04"
+      ]
+    },
+    {
+      "id": "D08a",
+      "spec": "04 §3 D08 (계획 문서 측)",
+      "desc": "06 E1 대상 세그먼트 C1→C2 (05 계약 C1)",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "- 대상 세그먼트: C1\n- 최소 참여자: 5\n- 최소 관찰 수: M1=5",
+          "new": "- 대상 세그먼트: C2\n- 최소 참여자: 5\n- 최소 관찰 수: M1=5"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C06"
+      ]
+    },
+    {
+      "id": "D10a",
+      "spec": "04 §3 D10",
+      "desc": "04 Must에서 '초대 링크 공유' 삭제",
+      "edits": [
+        {
+          "file": "04-requirements.md",
+          "old": "| Must | 가능 시간 입력 링크, 시간 확정 알림, 이벤트 기록, 초대 링크 공유 |",
+          "new": "| Must | 가능 시간 입력 링크, 시간 확정 알림, 이벤트 기록 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C07"
+      ]
+    },
+    {
+      "id": "D10b",
+      "spec": "04 §3 D10",
+      "desc": "04 이벤트 이름 invite_link_shared → invite_shared",
+      "edits": [
+        {
+          "file": "04-requirements.md",
+          "old": "| `invite_link_shared` | 다른 모임에 링크 공유 | channel |",
+          "new": "| `invite_shared` | 다른 모임에 링크 공유 | channel |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C08"
+      ]
+    },
+    {
+      "id": "D10c",
+      "spec": "04 §3 D10",
+      "desc": "05 이벤트 속성 불일치(channel → channel, source)",
+      "edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "| `invite_link_shared` | M4 | 다른 모임에 링크 공유 | channel |",
+          "new": "| `invite_link_shared` | M4 | 다른 모임에 링크 공유 | channel, source |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C08"
+      ]
+    },
+    {
+      "id": "D11a",
+      "spec": "04 §3 D11",
+      "desc": "09 MS0 No-Go가 P99 참조",
+      "edits": [
+        {
+          "file": "09-milestones.md",
+          "old": "- No-Go: M1 < 50% → `10-risks-and-pivot.md` P1.",
+          "new": "- No-Go: M1 < 50% → `10-risks-and-pivot.md` P99."
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "milestone",
+        "C02"
+      ],
+      "why_multi": "원본 [milestone]의 P# 확인과 자체 C02 미정의 참조가 같은 원인을 보고"
+    },
+    {
+      "id": "D11b",
+      "spec": "04 §3 D11",
+      "desc": "09 MS1 숫자 종료 조건 삭제",
+      "edits": [
+        {
+          "file": "09-milestones.md",
+          "old": "- 종료 조건: M2 ≥ 60% (적격 참여자 5명 이상)",
+          "new": "- 종료 조건: M2 목표 달성"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C05"
+      ],
+      "revision": "I2 1차 실행: exit 0 (미검출). 원인 — 원본 rule_milestones의 숫자 검사가 'M2'의 숫자 2로 충족됨(I2-F02). 기대 exit 1은 유지, 검출 규칙을 C05(09 종료 조건의 'M# 연산자 값' 필수)로 추가하고 기대 태그를 [milestone]→[C05]로 정정"
+    },
+    {
+      "id": "D12",
+      "spec": "04 §3 D12",
+      "desc": "08 데이터 계층 대안 칸 공란",
+      "edits": [
+        {
+          "file": "08-tech-stack.md",
+          "old": "| 관계형 DB — 과함 |",
+          "new": "| — |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "stack"
+      ]
+    },
+    {
+      "id": "C01a",
+      "spec": "자체 C01",
+      "desc": "05 §2 헤더 '목표 근거' → '근거'(8열 규격 위반)",
+      "edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "| 기준값 | 목표 (MVP) | 목표 근거 | 검증 가설 |",
+          "new": "| 기준값 | 목표 (MVP) | 근거 | 검증 가설 |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C01"
+      ]
+    },
+    {
+      "id": "C03a",
+      "spec": "자체 C03 / REV-04",
+      "desc": "기각 H4를 03 In 항목에 연결",
+      "edits": [
+        {
+          "file": "03-solution-and-mvp.md",
+          "old": "| 가능 시간 입력 링크 | In | H1 | |",
+          "new": "| 가능 시간 입력 링크 | In | H1, H4 | |"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C03"
+      ]
+    },
+    {
+      "id": "C03b",
+      "spec": "자체 C03 / REV-04",
+      "desc": "H3 상태 표시 삭제",
+      "edits": [
+        {
+          "file": "01-problem-and-hypotheses.md",
+          "old": "| H3 | 성장 | [활성] ",
+          "new": "| H3 | 성장 | "
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C03"
+      ]
+    },
+    {
+      "id": "C04a",
+      "spec": "자체 C04",
+      "desc": "M4 계약에서 '수집 방법' 줄 삭제",
+      "edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "- 수집 방법: 이벤트 invite_link_shared\n",
+          "new": ""
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C04"
+      ]
+    },
+    {
+      "id": "C04b",
+      "spec": "자체 C04",
+      "desc": "M1 계약 통과·실패 경계 겹침(통과 ≥ 40, 실패 < 50)",
+      "edits": [
+        {
+          "file": "05-metrics.md",
+          "old": "- 통과 경계: ≥ 70%\n- 실패 경계: < 50%",
+          "new": "- 통과 경계: ≥ 40%\n- 실패 경계: < 50%"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C04",
+        "C05"
+      ],
+      "why_multi": "계약 자체 오류(C04)와 05 표 70·06·03·09 값과의 불일치(C05)가 함께 발생"
+    },
+    {
+      "id": "C06a",
+      "spec": "자체 C06",
+      "desc": "E3 무효 조건 줄 삭제",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "- 무효 조건: 적격 참여자 5명 미만 → 보류\n",
+          "new": ""
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C06"
+      ]
+    },
+    {
+      "id": "C06b",
+      "spec": "자체 C06 / D20(계획 측)",
+      "desc": "E2 primary_guardrails에서 가드레일 누락",
+      "edits": [
+        {
+          "file": "06-experiment-plan.md",
+          "old": "primary_guardrails (주지표 M2, 가드레일 M3)",
+          "new": "primary_guardrails (주지표 M2)"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C06"
+      ]
+    }
+  ],
+  "history_cases": [
+    {
+      "id": "D22a",
+      "spec": "04 §3 D22",
+      "desc": "--base 대비 11 Cycle 1 기존 줄 변경",
+      "edits": [
+        {
+          "file": "11-bml-log.md",
+          "old": "- Learn: 실패 경계 아래, 추천보다 직접 입력 선호",
+          "new": "- Learn: 통과에 가까움"
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C09"
+      ]
+    },
+    {
+      "id": "D22b",
+      "spec": "04 §9 D22b",
+      "desc": "--base 대비 Cycle 1 끝에 정정 줄 추가(허용)",
+      "edits": [
+        {
+          "file": "11-bml-log.md",
+          "old": "- 변경된 섹션: 01 §3, 03 §3, 06 §1\n\n## 검토 메모",
+          "new": "- 변경된 섹션: 01 §3, 03 §3, 06 §1\n- 정정(2027-01-02): 합성 fixture 정정 줄 추가\n\n## 검토 메모"
+        }
+      ],
+      "expected_exit": 0,
+      "expected_tags": []
+    },
+    {
+      "id": "D22c",
+      "spec": "04 §3 D22",
+      "desc": "--base에 있던 사람 검토 메모 행 삭제",
+      "base_edits": [
+        {
+          "file": "11-bml-log.md",
+          "old": "| 날짜 | 파일 | 무엇을 | 왜 |\n|---|---|---|---|\n",
+          "new": "| 날짜 | 파일 | 무엇을 | 왜 |\n|---|---|---|---|\n| 2026-12-11 | 05 | M3 방향 확인 | 합성 fixture 메모 |\n"
+        }
+      ],
+      "edits": [],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C09"
+      ],
+      "revision": "I2 1차 실행: 조작 문자열이 3회 나와 fixture 적용 실패(시험 정의 오류) → 고유 문자열로 교정. 기대값 변경 없음"
+    },
+    {
+      "id": "D22d",
+      "spec": "04 §3 D22 / REV-04",
+      "desc": "기각 가설 H4 행 삭제(이력 삭제로 통과 시도)",
+      "edits": [
+        {
+          "file": "01-problem-and-hypotheses.md",
+          "old": "| H4 | 가치 | [기각: Cycle 1] 우리는 담당자가 자동 추천 시간을 그대로 수락할 것이라고 믿는다. M6가 50% 이상이면 참이다. | M6 | 3 | 4 | 12 | — |\n",
+          "new": ""
+        }
+      ],
+      "expected_exit": 1,
+      "expected_tags": [
+        "C02",
+        "C09"
+      ],
+      "why_multi": "다른 파일의 H4 참조가 미정의가 되고(C02) 이력 삭제(C09)"
+    }
+  ]
+}
