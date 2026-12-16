@@ -1,0 +1,25 @@
+{
+  "source": "actual interview self-report; researcher confirmations",
+  "eligible_ids": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "F"
+  ],
+  "excluded_ids": [
+    "E",
+    "G"
+  ],
+  "participants_total": 7,
+  "n": 5,
+  "observations": 5,
+  "numerator": 3,
+  "m1_percent": 60.0,
+  "numeric_threshold_comparison": "PASS_BOUNDARY",
+  "mean_reported_minutes_or_upper_bound": 118.0,
+  "reviews": 86,
+  "requested_reviews": 17,
+  "request_percent": 19.767441860465116,
+  "formal_v1_cycle": "NOT_RUN"
+}

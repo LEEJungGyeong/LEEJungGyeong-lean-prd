@@ -2,7 +2,7 @@
 
 | 제품 | 버전 | 최종 수정 | 관련 가설 |
 |---|---|---|---|
-| DemandLab | 0.1 | 2026-12-12 | H1, H2 |
+| DemandLab | 0.5 | 2026-12-16 | H1, H2 |
 
 범위: `03-solution-and-mvp.md` §3의 **In 항목만**. 기존 구현 기능의 동작은 기준 커밋 `fc29a85` 요약 `[사용자 제공]`을 따르며, 이번 실행에서 코드를 재실행하지 않았다.
 
@@ -21,12 +21,12 @@
 
 | ID | 요구사항 | 관련 스토리 | 우선순위 |
 |---|---|---|---|
-| FR1 | 인터뷰 기록 양식: 적격 질문 4개, 최근 회차 요청 건수·소요 시간, 근거 종류, 결측 표시, 참여자 관계(지인/지인 소개/비지인), 현재 보완·검수 지출 여부(M7) | US1 | Must |
+| FR1 | 인터뷰 기록 양식: 적격 질문 4개, 최근 회차 완료일·인원·최초 검수 분·보완 및 재검수 분·시간 단위(개인/팀/내부만)·범위·요청 건수·동의·완료·근거 종류·결측/중복 표시, 참여자 관계(지인/지인 소개/비지인), 현재 보완·검수 지출 여부(M7) | US1 | Must |
 | FR2 | 로컬 실행 점검 체크리스트: 체크아웃 커밋, Ollama 모델 이름·버전, 가이드 생성·검수 응답 확인 결과 | US2 | Must |
 | FR3 | 기존 CSV 가져오기·가이드 기반 검수를 그대로 사용하고, 검수 완료 시 이벤트 기록 | US3 | Must |
 | FR4 | 리뷰별 전송 표시 버튼 3종과 미표시 리뷰 경고 | US4 | Must |
 | FR5 | 피드백 항목 부적절 표시와 사유 선택(사실과 다름 / 상품 정보와 다름 / 리뷰어에게 무례 / 기타 설명 입력), 표시 항목은 내보내기에서 제외 | US5 | Must |
-| FR6 | 이벤트 로그를 IndexedDB에 저장하고 CSV로 내보내기, 각 이벤트에 model_version·prompt_version 기록 | US6 | Must |
+| FR6 | 이벤트 로그를 IndexedDB에 저장하고 CSV로 내보내기, 각 이벤트에 session_id로 연결되는 고정 model_version·prompt_version·guide_version 기록(세션 시작 manifest 포함) | US6 | Must |
 
 ## 3. 비기능 요구사항
 
@@ -39,10 +39,10 @@
 
 | 이벤트 이름 | 발생 시점 | 속성 |
 |---|---|---|
-| `review_checked` | 리뷰 1건의 가이드 기반 검수 실행이 끝났을 때 | session_id, review_id, guide_version, model_version, prompt_version, item_count |
-| `feedback_item_flagged` | 운영자가 피드백 항목 하나를 '사실과 다름·부적절'로 표시했을 때 | session_id, review_id, item_id, flag_reason |
-| `feedback_marked` | 운영자가 리뷰별로 보냄 예정·수정 후 보냄 예정·보내지 않음을 표시했을 때 | session_id, review_id, decision, edited |
-| `event_log_exported` | 수행자가 세션 이벤트 로그를 CSV로 내보냈을 때 | session_id, row_count |
+| `review_checked` | 검수 성공 완료 | session_id, model_version, prompt_version, guide_version, review_id, item_count |
+| `feedback_item_flagged` | 항목 부적절 표시 | session_id, model_version, prompt_version, guide_version, review_id, item_id, flag_reason |
+| `feedback_marked` | 전송 의향 기록(실제 전송 아님) | session_id, model_version, prompt_version, guide_version, review_id, decision, edited |
+| `event_log_exported` | CSV 내보내기 완료 | session_id, model_version, prompt_version, guide_version, row_count |
 
 ## 4. 우선순위 (MoSCoW)
 
@@ -51,4 +51,12 @@
 | Must | 문제 인터뷰 대본과 기록 양식, 기준 커밋 로컬 실행 점검, 가이드 작성과 리뷰 검수 기존 기능, 리뷰별 전송 표시, 피드백 항목 부적절 표시, 로컬 이벤트 로그와 CSV 내보내기 |
 | Should | 재작성본 수집 양식과 블라인드 채점 시트 (MS2 E3 후보) |
 | Could | 세션 재요청 기록 양식 (MS2 E4 후보) |
-| Won't (이번 범위) | 운영자 단독 사용 배포, 호스팅 AI 실제 생성, 경험 기반 리뷰 초안 생성, 기존 리뷰 주제·감정 분석, 상품·타깃 AI 분석과 평가 항목 자동 추천, 계정·인증, 리뷰어 재작성 자동 추적 |
+| Won't (이번 범위) | 모집·선정·배송·참여자 관리, 대량 캠페인·담당자 권한·외부 시스템 연동, 운영자 단독 사용 배포, 호스팅 AI 실제 생성, 경험 기반 리뷰 초안 생성, 기존 리뷰 주제·감정 분석, 상품·타깃 AI 분석과 평가 항목 자동 추천, 계정·인증, 리뷰어 재작성 자동 추적 |
+
+## 5. 측정 자료의 추가 수용 조건(향후 실행 전)
+
+- 세션 원장: participant_id, session_id, 적격 사유, 동의, 시작/종료, 완료 여부, 고정 버전, 리뷰 목록, 생성 실패와 재시도 이력. 실패 및 미검토 항목은 성공으로 간주하지 않는다.
+- 리뷰 원장: review_id, 생성 성공 여부, 72시간 실제 전송 확인(예/아니오/미확인), 확인 시각·근거, 수정 여부. 항목 원장: item_id, 검토 완료 여부, 부적절 여부(0/1/미확인). 원장과 이벤트의 키·건수 불일치 시 HOLD. E3/E4는 새 프로토콜 승인 후 수동 양식 사용.
+- 세션마다 별도 브라우저 프로필/프로젝트·비식별 ID를 사용한다. CSV 내보낸 뒤 행 수와 해시를 확인하고 암호화된 로컬 사본에 백업한다. 복구 검증 실패·로그 누락이면 세션을 보류하며 원자료를 덮어쓰지 않는다. 원문 삭제 시 백업도 동일 기한에 삭제한다.
+
+US3~US5/FR3~FR5의 향후 수용 기준: 원문·가이드 근거와 생성 제안을 구분하고, 운영자가 제안을 편집하거나 제외한 사실을 기록한다. 실제 전송 여부는 72시간 확인 원장에서만 확정한다. FR6 내보내기 실패 시 오류와 재시도를 원장에 남기고 부분 CSV의 행 수·고유 키·해시가 일치할 때만 수집을 재개한다. 복구 전에는 자료를 격리하고 HOLD 처리한다.

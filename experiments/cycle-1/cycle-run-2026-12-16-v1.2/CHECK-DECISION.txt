@@ -1,0 +1,6 @@
+FAIL  [MISSING] plan.lock.json 없음
+FAIL  [MISSING] plan.lock.sha256 없음
+FAIL  [NO_APPROVAL] decision.json 없음 — 분석은 제안 상태이며 확정할 수 없음
+
+결과: 확정 차단 (3건) — PRD 갱신 금지
+exit=1

@@ -1,0 +1,28 @@
+후보 생성 종료 코드 0
+기준 docs/prd, 별도 임시 후보 검증 종료 코드 0
+validate_prd — /var/folders/ny/9nr2pwxj7_9640cgcb_bh08c0000gn/T/tmp7vd3gkeg/prd
+
+ok    [files] 12개 파일 존재
+ok    [header/meta] 검사 완료
+ok    [heading] 검사 완료
+ok    [placeholder] 검사 완료
+ok    [H#] 가설 5개 정의·참조 검사 완료
+ok    [M#] 지표-가설 커버리지 검사 완료
+ok    [MVP] In/Out 검사 완료
+ok    [stack] 기술 스택 표 검사 완료
+ok    [milestone] 마일스톤 검사 완료
+ok    [pivot] Pivot 트리거·옵션 검사 완료
+ok    [log] BML 로그 검사 완료
+ok    [C01] 지표 표 8열 규격 검사 완료
+ok    [C02] ID 정의·참조 무결성 검사 완료
+ok    [C03] 가설 상태 검사 완료 (활성 5 · 기각 0)
+ok    [C04] 판정 지표 계약 검사 완료 (6개)
+ok    [C05] 문서 간 임계값·단위·방향 일치 검사 완료 (6개 지표)
+ok    [C06] 실험 블록 필수 필드 검사 완료
+ok    [C07] MVP ↔ 요구사항 일치 검사 완료
+ok    [C08] 이벤트 ↔ 지표 연결 검사 완료
+ok    [C09] 이력 보존 검사 완료 (기준: docs/prd)
+ok    [C10] Pivot 트리거 구조 검사 완료 (6개)
+
+결과: FAIL 0 · WARN 0 · ok 21
+=> 통과

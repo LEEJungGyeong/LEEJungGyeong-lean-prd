@@ -1,0 +1,4 @@
+ok   [FREEZE] experiments/cycle-2/plan.lock.json 작성 (sha256 66abf5a5ca815cbd6685b1e4946f41a1c0166955580f9f6d270bda8a1bfab39e)
+다음: 자료 수집 전에 plan.lock.json·plan.lock.sha256을 git commit 하세요(사용자 지시로). 커밋이 없으면 분석은 HOLD.
+
+exit_code=0

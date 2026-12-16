@@ -91,3 +91,41 @@ protocol.md(사람이 읽는 인용) + plan.json(같은 값) → 사용자 승�
 
 - `evidence_based_validation: true`(실험 근거 결정)는 analysis가 VALID이고 결정이 제안·HOLD·RERUN일 때만 확정됩니다. 승인을 받아도 무효 실험은 유효해지지 않습니다.
 - 실험 근거와 다른 사업 판단은 `false`로 적고 11 로그에 "전략 판단 — 실험 근거 아님"을 따로 남깁니다. 이 경우 가설 상태를 검증·기각으로 바꾸지 않습니다.
+
+## 6. HOLD 기록 후보 (V1.1)
+
+기존 분석의 HOLD를 재확인한 뒤 11의 요약 표에 행을 추가하고 새 Cycle 블록을 생성한다. 실험 유효성 판정은 기존 분석기 결과를 따른다. 후보는 별도 폴더에서 검증하고 사용자 승인 후 게시한다.
+
+입력 JSON 필드는 `recorded_on`(실제 기록일), `hypothesis_id`, `experiment_label`(예: E1-r2), `build`, `descriptive_measure`, `learn`, `follow_up`(각각 한 줄), `evidence_files`(cycle 디렉터리 기준 실제 조사 근거 파일 목록)이다. 선택 필드 `strategy`에는 `decision`, `approved_by_role`, `approved_on`, `approval_file`(cycle 기준 경로), `rationale`을 함께 제공한다. 승인 근거의 내용과 실제 조사 여부는 게시 전에 사람이 확인한다. 기존 승인 사실을 인용하거나 전략 판단을 생략한다.
+
+```bash
+python3 .claude/skills/lean-prd/scripts/draft_hold_record.py experiments/cycle-N --prd docs/prd --record /path/to/hold-record.json --out /path/to/candidate/11-bml-log.md
+```
+
+후보에서 바뀌는 부분은 11의 요약 행과 새 Cycle 블록이다. 수치에는 기술통계 표시가 붙고 정식 판정은 HOLD로 유지된다. 이 경로에서는 자동 통과, 가설 검증 및 MS Go가 차단된다. 기존 판정 승인 흐름에는 계속 `check_decision.py`를 적용한다.
+
+## 7. 제품 전략 결정 기록 (V1.2)
+
+SKILL.md cycle B 6단계의 다섯 요건을 갖춘 HOLD 사이클에만 쓴다. 전용 스크립트는 없다. 후보본을 직접 고친 뒤 `validate_prd.py <후보> --base docs/prd`로 이력 보존(C09)과 문서 간 일치(C05·C07)를 확인하고, 변경 보호 절차로 게시한다. `check_decision.py`는 정식 실험 근거 결정용이므로 이 경로의 통과 증거로 쓰지 않는다.
+
+| 파일 | 갱신하는 것 | 하지 않는 것 |
+|---|---|---|
+| 01 | 해당 H#의 근거, 불확실성 점수와 이유, 다음 검증 우선순위 | 상태를 `[검증됨]`·`[기각]`으로 변경 (Persevere는 `[활성]` 유지, Pivot·Kill은 `[보류]`, 새 가설은 새 ID) |
+| 03 (+04 Must/Won't) | 자료가 뒷받침하는 유지·제외 기능과 그 근거 | 근거 없는 기능 추가 |
+| 06 | 해당 E# 상태, 다음 E#의 계획과 시작 조건 | 05·06 경계 변경, 실행한 것처럼 기록 |
+| 09 | 해당 MS "조건부 진행", 다음 MS의 시작 조건과 중단 조건 | 정식 "Go" 표시 |
+| 10 | Pivot이면 사용한 P# | 트리거 연속 횟수 가산 |
+| 00 | 위 변경의 요약 | 새 정보 추가 |
+
+11에는 요약 표에 행을 하나 추가하고(사이클 칸은 `N (전략)`), 기존 HOLD 블록을 그대로 둔 채 새 블록을 덧붙인다.
+
+```
+## Cycle N 제품 전략 결정 — YYYY-MM-DD — 대상 가설: H#
+- 가설(그대로 인용):
+- Build: 무엇을 / 얼마나 걸렸나 / 링크
+- Measure: 지표(M#) / 참여자 N명 · 관찰 N건 / 결과값 / 정성 3줄 / 실제 자료 여부 / 정식 유효성(HOLD와 사유)
+- 사전 임계값: 통과 / 실패 (06 인용, 커밋 SHA, 자료보다 먼저였는지)
+- Learn: 임계값 대비 위치, 예상과 다른 점, 반례, 한계, 계획과 달랐던 점
+- 결정: 조건부 Persevere / Pivot(유형, P#) / Kill — 근거 1문장 (승인: 역할·날짜·파일, 정식 검증 아님)
+- 변경된 섹션:
+```

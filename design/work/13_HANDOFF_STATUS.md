@@ -2,6 +2,29 @@
 
 2026-12-13 갱신. 단계별 상태와 실제 증빙을 기록한다.
 
+## 최신 제출 준비 상태 — I8 최종 보완 (2026-12-16)
+
+- 제출 브랜치 `i8-submission-v1`, Skill V1.2 `5b9f102`. 아래의 V1.1 이하 절은 당시 이력이다.
+- Cycle 1: M1 60%(3/5), 정식 유효성 HOLD, 제품 전략 조건부 Persevere(사용자 승인). MS0 조건부 진행, 다음 검증은 H2. E1-r2와 E2~E5는 NOT_RUN.
+- 사용자 승인 계획: 본인 1명, 주 8h(0.20 FTE), 신규 서비스 이용료 월 0원, 로컬 모델 `gemma3:4b`. 과거 실적이 아니다. MS2의 두 번째 채점자는 미확보.
+- 사용자 확인 완료(2026-12-16): 공식 가격 페이지 7개, LMS에 이 저장소 URL 제출(2026-12-12 23:59 표시). LMS 정보는 바꾸지 않는다. LMS 상세 공지 원문은 열람하지 못했다.
+- 최종 반영: 사용자 승인에 따라 PR로 `main`에 통합하고 `v1.0` 태그로 고정한다. 이후 추가 개발이나 실험은 계획하지 않는다.
+- [회고](../../RETROSPECTIVE.md) · [최종 제출 점검](../../review/i8-submission/SUBMISSION-CHECK.md) · [검증 출력](../../docs/prd/VALIDATION.txt)
+
+## 이전 제출 준비 상태 — I8 V1.1
+
+- 제출 브랜치 `i8-submission-v1`, V1 `e8e004c` 기반, HOLD 기록 개선 `531f37a`. V2 `62e2c23` 비교와 원본 이력은 별도 이력에 보존한다.
+- 사용자의 실제 V1.1 cycle 재호출 및 게시 승인 완료. Cycle 1 정식 HOLD, H1 활성, MS0 Go 차단. E1-r2는 사용자 결정에 따라 미실행이며 06·09 날짜는 동결 및 계획 이력이다.
+- [실제 세션](../../docs/skill-session.md), [회고](../../RETROSPECTIVE.md), [최종 제출 점검](../../review/i8-submission/SUBMISSION-CHECK.md), [최종 PRD 검증 출력](../../docs/prd/VALIDATION.txt).
+- 원격 공개와 main 통합, 제출 태그, 교수·조교 접근, LMS 제출은 별도 단계다.
+
+## I8 제출용 worktree — 2026-12-16
+
+- V1 `e8e004c` 기반 `i8-submission-v1`에서 사용자 승인 후 PRD v0.4 12개를 `docs/prd/`에 반영했다. 이전 v0.3은 [별도 보존](../../review/i8-v0.3-baseline/prd/)했고 [반영 diff](../../review/i8-human-review-final/PRD-published.diff)를 남겼다.
+- 개인 기획 경험 1인칭 수정, 실제 카페 모집 우선 반영, E3/E4 채점·추적 공수와 관찰 후 일정 보완, 검토 메모 표를 정리했다. 로컬 참조 파일 존재 및 공개 출처 페이지를 확인했다.
+- V1 검증기 종료 코드 0, 21 통과·실패 0·경고 0. [실제 출력](../../docs/prd/VALIDATION.txt).
+- 실제 인터뷰 7명, 적격 5명, M1 3/5(60%). 정식 cycle은 사전 동결 원본 미확인으로 HOLD 상태다. 이 worktree의 아래 표에는 V1 분기 당시 이력이 포함되어 있다.
+
 ## 확정된 설계 입력
 
 - 프로젝트: LeanPRD — Eval-Driven Agent Skill (개인 과제). 적용 제품 후보 DemandLab(공동 DevDay 프로젝트, 개인 과제 기여 분리).
@@ -13,7 +36,7 @@
 - DemandLab 참고 저장소: https://github.com/LEEJungGyeong/DemandLab. 기본 브랜치 `main`의 `fc29a850e397ef1027b58aebd773eb0db59fde95`를 I3 입력 기준으로 확인했다. 기능·스택·미검증 가설의 근거는 `evals/cases/I3-S01-demandlab.md`에 기록했다.
 - DemandLab 실제 고객·가용시간·예산·모집·실험 결과는 미확인이다. S01은 코드 스냅샷과 명시적인 비교 시험용 합성 제약을 사용한다.
 
-## 진행 상태
+## 분기 당시 진행 상태 (이력)
 
 | 단계 | 상태 | 증빙/남은 일 |
 |---|---|---|
@@ -26,7 +49,7 @@
 | I5 V2 공통 원본 | NOT_STARTED | 모델/렌더/동결 |
 | I6 V2 평가 | NOT_STARTED | 리뷰어·관문·복귀 |
 | I7 비교 | NOT_STARTED | 동일 입력/평가/전체 실행 |
-| I8 실제 BML | NOT_STARTED | 실제 고객/계획/실험/승인 |
+| I8 실제 BML | PRD 반영 완료 · 정식 cycle HOLD | I8 제출용 브랜치에서 승인된 v0.4 반영. 아래 I8 기록 참조. |
 | I9 제출 | NOT_STARTED | 최신 증빙·회고·Actions·제출 |
 
 ## 실제 기록 형식
