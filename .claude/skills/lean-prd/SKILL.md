@@ -256,7 +256,7 @@ python3 .claude/skills/lean-prd/scripts/freeze_experiment.py --source experiment
 
 6. 자료 수집 **전에** `plan.lock.json`·`plan.lock.sha256`·`protocol.md`가 git 커밋으로 남아야 한다. 커밋은 사용자 지시에 따라 한다. 이미 lock이 있는 cycle은 덮어쓰지 않으며, 재실험은 새 cycle 디렉터리와 새 lock을 만든다.
 
-### B. 실험 후 — 판정 순서
+### B. 실험 후 — 판정과 기록 (V1.1)
 
 아래 순서는 바꾸지 않는다. 앞 단계에서 **보류(HOLD)·무효(INVALID)·가상(SIMULATED)** 이 나오면 그 상태는 최종이며, 뒤 단계(정량·정성·사업 판단)는 정보를 덧붙일 수만 있고 통과로 바꾸지 못한다. 표본이 부족하거나 측정이 잘못된 실험의 좋은 숫자는 우연일 수 있기 때문이다.
 
@@ -281,7 +281,9 @@ python3 .claude/skills/lean-prd/scripts/analyze_cycle.py experiments/cycle-N --o
 | 1~2단계 통과 + 회색, 또는 실패지만 트리거 미충족 | 재실험 |
 | 1~2단계에서 HOLD/INVALID/SIMULATED | 재실험(보류) — 가설 상태 변경 없음 |
 
-6. **사용자 승인** — 제안·근거·불확실성을 보여 주고 사업 결정을 승인받아, 사용자가 제공한 승인 내용으로 `experiments/cycle-N/decision.json`(형식: `references/cycle-tools.md`)을 쓴다. 사용자가 실험 근거와 다른 결정(예: 무효 실험이지만 전략적으로 Pivot)을 내리면 그대로 존중하되 `evidence_based_validation: false`, 로그에 "전략 판단 — 실험 근거 아님"으로 따로 적고, 가설을 검증·기각 상태로 바꾸지 않는다. PRD 갱신 전에 `python3 .claude/skills/lean-prd/scripts/check_decision.py experiments/cycle-N`이 exit 0이어야 한다(승인 기록 없음·AI 승인자·해시 불일치·무효 실험의 실험 근거 확정은 exit 1).
+6. **사용자 승인** — 제안·근거·불확실성을 보여 주고 사업 결정을 승인받아, 사용자가 제공한 승인 내용으로 `experiments/cycle-N/decision.json`(형식: `references/cycle-tools.md`)을 쓴다. 사용자가 실험 근거와 다른 결정(예: 무효 실험이지만 전략적으로 Pivot)을 내리면 그대로 존중하되 `evidence_based_validation: false`, 로그에 "전략 판단 — 실험 근거 아님"으로 따로 적고, 가설을 검증·기각 상태로 바꾸지 않는다. **검증 상태·제품 범위·마일스톤 변경** 전에 `python3 .claude/skills/lean-prd/scripts/check_decision.py experiments/cycle-N`이 exit 0이어야 한다(승인 기록 없음·AI 승인자·해시 불일치·무효 실험의 실험 근거 확정은 exit 1).
+   **V1.1 HOLD 기록 경로** — 분석의 `validity=HOLD`이면 기존 분석과 근거를 읽어 [HOLD 기록 형식](references/cycle-tools.md#6-hold-기록-후보-v11)으로 11의 추가 후보를 만든다. 이 경로는 `decision.json` 없이 쓸 수 있다. 실제 조사 기술통계와 보류 사유, Learn, 조건부 후속 계획을 기록한다. 전략 판단은 실제 사용자 승인 증빙이 있는 경우에만 첨부한다. 별도 후보에 대해 변경 보호 절차를 적용해 검증과 사용자 게시 승인을 받는다. 변경 범위는 11의 요약 행과 새 Cycle 블록이다. 가설 상태·지표 기준·MVP·마일스톤은 그대로이며 승인 전략을 아래 상태 갱신 표에 적용하지 않는다. 새 실험 동결은 A단계에서 별도로 수행한다.
+
 7. **기록과 갱신** — 아래 기록·갱신은 모두 "변경 보호 절차"로 한다(후보본 → 검증 → diff·파일 변경 승인 → 게시 → 최종 재검증). `11-bml-log.md` 사이클 요약 표에 행을 추가하고 `bml-cycle.md` §4의 7필드 블록을 쓴다:
 
 ```
@@ -311,7 +313,7 @@ python3 .claude/skills/lean-prd/scripts/analyze_cycle.py experiments/cycle-N --o
 - **실측·검토·승인을 만들어 내지 않는다.** 인터뷰 결과, 사용자 수, 가격, 검토 메모, 승인 기록을 지어내면 PRD 전체가 근거 없는 확신이 되고, 과제에서도 가상 데이터를 실제로 위장한 것이 된다. 없으면 `[가정]`/`[미확인]`으로 쓴다.
 - **결과를 본 뒤 그 사이클의 임계값·적격 기준을 바꾸지 않고, 확인되지 않은 기준으로 판정하지 않는다.** 기준을 나중에 정하면 모든 실험이 "성공"이 되어 배울 것이 없다.
 - **기존 PRD·과거 사이클·검토 메모·사용자 별도 수정을 승인 없이 덮어쓰거나 지우지 않는다.** 사람이 쓴 검토와 과거 판단 근거는 다시 만들 수 없다. 변경은 변경 보호 절차로만 한다.
-- **보류·무효·가상 결과를 Persevere·Pivot·Kill이나 가설 검증으로 처리하지 않는다.** 무효 실험의 숫자 위에 다음 마일스톤을 쌓으면 비용만 커진다.
+- **보류·무효·가상 결과로 실험 근거의 Persevere·Pivot·Kill이나 가설 검증을 확정하지 않는다.** 무효 실험의 숫자 위에 다음 마일스톤을 쌓으면 비용만 커진다.
 - **지원하는 가설 ID 없는 기능을 In이나 Must에 넣지 않는다.** 측정과 연결되지 않은 기능은 2주 예산을 소모하고 배움을 만들지 않는다.
 - **검증 스크립트·필수 헤딩·템플릿 표 열을 통과를 위해 바꾸지 않고, 과거 가설을 지워 통과시키지 않는다.** 형식을 바꾸면 채점 규격과 어긋나고, 규칙을 끄거나 이력을 지우면 실패가 숨는다.
 - **특정 제품·도메인을 이 SKILL.md에 하드코딩하지 않는다.** 어떤 아이디어가 들어와도 같은 흐름으로 12개가 나와야 재사용 가능한 도구다. 도메인 지식은 references/에 둔다.
