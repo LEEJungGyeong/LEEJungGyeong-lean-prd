@@ -6,7 +6,7 @@
 
 선택 원칙: ① 2주 내 첫 사용자 도달 ② 분석 이벤트 심기 쉬움 ③ Feature Flag 가능 ④ 팀이 이미 아는 것 ⑤ 무료/종량제 시작
 
-기존 스택(기준 커밋 `fc29a85` 요약 `[사용자 제공]`): TypeScript, React 19, Next.js App Router 형태, Vinext/Vite, Cloudflare Workers 구성, 브라우저 IndexedDB 저장, AI 제공자 코드 OpenAI·Ollama·Gemini. 이 스택을 그대로 유지한다. 신규 서비스 이용료는 월 0원 계획이다 `[사용자 제공 — 2026-12-16 승인한 향후 계획]`. 기존 PC·전력·인건비는 포함하지 않는다. 외부 서비스의 가격은 AI가 2026-12-16 공식 페이지에서 조회했고 사용자의 직접 확인은 아직 하지 않았다(§5).
+기존 스택(기준 커밋 `fc29a85` 요약 `[사용자 제공]`): TypeScript, React 19, Next.js App Router 형태, Vinext/Vite, Cloudflare Workers 구성, 브라우저 IndexedDB 저장, AI 제공자 코드 OpenAI·Ollama·Gemini. 이 스택을 그대로 유지한다. 신규 서비스 이용료는 월 0원 계획이다 `[사용자 제공 — 2026-12-16 승인한 향후 계획]`. 기존 PC·전력·인건비는 포함하지 않는다. 외부 서비스의 가격은 2026-12-16 AI가 공식 페이지에서 조회했고, 같은 날 사용자가 7개 페이지를 직접 열어 일치함을 확인했다(§5).
 
 ## 1. 아키텍처 개요
 
@@ -52,7 +52,7 @@ flowchart LR
 | 하지 않을 것 | 다시 검토할 조건 |
 |---|---|
 | Cloudflare Workers 배포와 운영자 단독 사용 | E4(H4) 통과 + 예상 사용량이 무료 한도 안인지 확인 |
-| Gemini·OpenAI 호스팅 API 실제 생성 | 사용자의 가격 직접 확인 + 운영자 외부 전송 동의 + 로컬 모델 품질 문제(M3) 확인 |
+| Gemini·OpenAI 호스팅 API 실제 생성 | 도입 시점의 가격 재확인과 월 비용 계산 + 운영자 외부 전송 동의 + 로컬 모델 품질 문제(M3) 확인 |
 | 계정·인증 | 단독 사용 배포를 시작할 때 |
 | 외부 제품 분석 도구(PostHog 등)와 Feature Flag | 단독 사용 운영자 20명 이상 |
 | 경험 기반 초안 생성 기능 개선 | H3 검증 후, 진실성 입증 방법을 따로 설계할 때 |
@@ -63,16 +63,16 @@ flowchart LR
 
 **`gemma3:4b` 실행 근거.** DemandLab 기준 커밋 `fc29a85`의 [LIVE_TEST_REPORT.md](https://github.com/LEEJungGyeong/DemandLab/blob/fc29a850e397ef1027b58aebd773eb0db59fde95/LIVE_TEST_REPORT.md)는 2026-11-04 macOS 로컬 환경에서 가상 데이터로 연결 → 분석 → 가이드 → 검수 API가 모두 200을 반환하고, 리뷰 4건 분석과 검수 1건이 저장된 것을 기록했다. 이번에 다시 실행하지 않았다. 같은 보고서는 한계도 적고 있다: 이미 적힌 횟수·시간을 부족하다고 평가하거나 가상 제품 제공 문구를 알아보지 못한 사례가 있어, 응답 성공이 판단의 정확성을 뜻하지 않는다. 그래서 E2에 부적절 피드백 비율(M3)을 가드레일로 둔다. 이 기록은 기술 확인이며 고객 실험이 아니다. E2는 실행하지 않았다. E2 전에 남은 일은 모델 재검증이 아니라 측정 장치를 넣은 화면의 동작, 응답 시간, 저장 복구 확인이다.
 
-**가격·조건 출처.** 모두 **AI가 2026-12-16 조회**했다. 표준 공개 조건이며 계정별 한도는 다를 수 있다. 가격은 USD, 세금 별도 여부는 확인하지 않았다.
+**가격·조건 출처.** **AI가 2026-12-16 조회**했고, **사용자가 같은 날 서비스 7개의 가격 페이지를 직접 확인**해 가격과 무료 이용 조건이 일치한다고 확인했다. 표준 공개 조건이며 계정별 한도는 다를 수 있다. 가격은 USD, 세금 별도 여부는 확인하지 않았다.
 
 | 서비스 | 적용 대상과 무료 구간 | 유료 단가·제한 | 출처 | 사용자 직접 확인 |
 |---|---|---|---|---|
-| Ollama | 자기 PC에서 실행, 사용량 제한 없음 | `gemma3:4b`: 3.4 GB, Gemma Terms of Use 적용 | [가격](https://ollama.com/pricing) · [모델](https://ollama.com/library/gemma3:4b) | 미완료 (모델 실행은 확인함) |
-| Supabase | Free: DB 500 MB/프로젝트, 월 활성 사용자 50,000명 | 1주 비활성 시 중지, 활성 프로젝트 2개 | [가격](https://supabase.com/pricing) | 미완료 |
-| Cloudflare Workers | Workers Free: 요청 100,000건/일 | 호출당 CPU 10ms. 유료는 월 최소 $5 | [가격](https://developers.cloudflare.com/workers/platform/pricing/) | 미완료 |
-| PostHog | Free: 분석 이벤트 월 100만 건, 플래그 요청 월 100만 건 | 프로젝트 1개, 보관 1년 | [가격](https://posthog.com/pricing) | 미완료 |
-| GitHub Actions | 공개 저장소의 표준 GitHub-hosted runner 무료 | 비공개 저장소는 플랜별 포함량 초과분 과금 | [안내](https://docs.github.com/en/actions/concepts/billing-and-usage) | 미완료 |
-| Gemini API (Gemini 3.5 Flash-Lite) | 무료 구간 있음: 입력·출력 무료. 호출 한도는 이 페이지에 없음 `[미확인]` | Standard 100만 토큰당 입력 $0.30 · 출력 $2.50. 무료 구간의 내용은 제품 개선에 쓰이고 유료는 쓰이지 않음 | [가격](https://ai.google.dev/pricing) | 미완료 |
-| OpenAI API (gpt-6-luna) | 무료 구간 안내 없음 | Standard 100만 토큰당 입력 $0.10 · 출력 $0.50 (입력 272,000 토큰까지). 그보다 길면 $0.20 · $0.75 | [가격](https://developers.openai.com/api/docs/pricing) | 미완료 |
+| Ollama | 자기 PC에서 실행, 사용량 제한 없음 | `gemma3:4b`: 3.4 GB, Gemma Terms of Use 적용 | [가격](https://ollama.com/pricing) · [모델](https://ollama.com/library/gemma3:4b) | 완료 2026-12-16 (가격 페이지. 모델 실행도 확인함) |
+| Supabase | Free: DB 500 MB/프로젝트, 월 활성 사용자 50,000명 | 1주 비활성 시 중지, 활성 프로젝트 2개 | [가격](https://supabase.com/pricing) | 완료 2026-12-16 |
+| Cloudflare Workers | Workers Free: 요청 100,000건/일 | 호출당 CPU 10ms. 유료는 월 최소 $5 | [가격](https://developers.cloudflare.com/workers/platform/pricing/) | 완료 2026-12-16 |
+| PostHog | Free: 분석 이벤트 월 100만 건, 플래그 요청 월 100만 건 | 프로젝트 1개, 보관 1년 | [가격](https://posthog.com/pricing) | 완료 2026-12-16 |
+| GitHub Actions | 공개 저장소의 표준 GitHub-hosted runner 무료 | 비공개 저장소는 플랜별 포함량 초과분 과금 | [안내](https://docs.github.com/en/actions/concepts/billing-and-usage) | 완료 2026-12-16 |
+| Gemini API (Gemini 3.5 Flash-Lite) | 무료 구간 있음: 입력·출력 무료. 호출 한도는 이 페이지에 없음 `[미확인]` | Standard 100만 토큰당 입력 $0.30 · 출력 $2.50. 무료 구간의 내용은 제품 개선에 쓰이고 유료는 쓰이지 않음 | [가격](https://ai.google.dev/pricing) | 완료 2026-12-16 |
+| OpenAI API (gpt-6-luna) | 무료 구간 안내 없음 | Standard 100만 토큰당 입력 $0.10 · 출력 $0.50 (입력 272,000 토큰까지). 그보다 길면 $0.20 · $0.75 | [가격](https://developers.openai.com/api/docs/pricing) | 완료 2026-12-16 |
 
-Gemini·OpenAI는 비교용 대안이다. 표의 모델은 가격 비교를 위한 예시이며 도입을 정한 모델이 아니다. 도입하려면 그때 사용자가 가격을 직접 확인하고 토큰 사용량으로 월 비용을 계산한다. 이전 조회 기록은 [출처 등록부](../../review/i8-human-review-final/SOURCE-REGISTER.md)에 있다. 소표본에서는 모델·프롬프트·가이드 버전을 동일하게 기록한다.
+Gemini·OpenAI는 비교용 대안이다. 표의 모델은 가격 비교를 위한 예시이며 도입을 정한 모델이 아니다. 도입하려면 그때 바뀐 가격이 없는지 다시 확인하고 토큰 사용량으로 월 비용을 계산한다. 이전 조회 기록은 [출처 등록부](../../review/i8-human-review-final/SOURCE-REGISTER.md)에 있다. 소표본에서는 모델·프롬프트·가이드 버전을 동일하게 기록한다.

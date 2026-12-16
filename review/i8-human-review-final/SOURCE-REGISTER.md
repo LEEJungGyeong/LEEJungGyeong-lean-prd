@@ -23,4 +23,4 @@
 
 ## 2026-12-16 가격 재조회
 
-위 표는 2026-12-13 기록으로 그대로 둔다. S11~S16의 가격·조건은 AI가 2026-12-16 공식 페이지에서 다시 조회했고 결과는 [08 §5](../../docs/prd/08-tech-stack.md)에 있다. S16의 OpenAI 주소에는 API 토큰 단가가 없어 https://developers.openai.com/api/docs/pricing 으로 바꿨고, `gemma3:4b`의 크기와 라이선스는 https://ollama.com/library/gemma3:4b 에서 확인했다. 사용자 직접 확인은 아직 하지 않았다.
+위 표는 2026-12-13 기록으로 그대로 둔다. S11~S16의 가격·조건은 AI가 2026-12-16 공식 페이지에서 다시 조회했고 결과는 [08 §5](../../docs/prd/08-tech-stack.md)에 있다. S16의 OpenAI 주소에는 API 토큰 단가가 없어 https://developers.openai.com/api/docs/pricing 으로 바꿨고, `gemma3:4b`의 크기와 라이선스는 https://ollama.com/library/gemma3:4b 에서 확인했다. 사용자는 같은 날 서비스 7개(Ollama, Supabase, Cloudflare Workers, PostHog, GitHub Actions, Gemini API, OpenAI API)의 가격 페이지를 직접 열어 08 §5의 가격·무료 이용 조건과 일치함을 확인했다. 그 밖의 시장 자료(S1~S10)는 이 확인에 포함되지 않는다.
