@@ -2,6 +2,13 @@
 
 작성일 2026-12-12. 현재 구현 전 준비 패키지. 이 파일은 진행 중 갱신하거나 실제 기록을 링크한다. 상태는 NOT_STARTED/IN_PROGRESS/PASS/FAIL/BLOCKED; 과제 점수 또는 제품 결과와 별개.
 
+## I8 제출용 worktree — 2026-12-16
+
+- V1 `e8e004c` 기반 `i8-submission-v1`에서 사용자 승인 후 PRD v0.4 12개를 `docs/prd/`에 반영했다. 이전 v0.3은 [별도 보존](../../review/i8-v0.3-baseline/prd/)했고 [반영 diff](../../review/i8-human-review-final/PRD-published.diff)를 남겼다.
+- 개인 기획 경험 1인칭 수정, 실제 카페 모집 우선 반영, E3/E4 채점·추적 공수와 관찰 후 일정 보완, 검토 메모 표를 정리했다. 로컬 참조 파일 존재 및 공개 출처 페이지를 확인했다.
+- V1 검증기 종료 코드 0, 21 통과·실패 0·경고 0. [실제 출력](../../docs/prd/VALIDATION.txt).
+- 실제 인터뷰 7명, 적격 5명, M1 3/5(60%). 정식 cycle은 사전 동결 원본 미확인으로 HOLD 상태다. 이 worktree의 아래 표에는 V1 분기 당시 이력이 포함되어 있다.
+
 ## 확정된 설계 입력
 
 - 프로젝트: LeanPRD — Eval-Driven Agent Skill (개인 과제). 적용 제품 후보 DemandLab(공동 DevDay 프로젝트, 개인 과제 기여 분리).
@@ -26,7 +33,7 @@
 | I5 V2 공통 원본 | NOT_STARTED | 모델/렌더/동결 |
 | I6 V2 평가 | NOT_STARTED | 리뷰어·관문·복귀 |
 | I7 비교 | NOT_STARTED | 동일 입력/평가/전체 실행 |
-| I8 실제 BML | NOT_STARTED | 실제 고객/계획/실험/승인 |
+| I8 실제 BML | PRD 반영 완료 · 정식 cycle HOLD | I8 제출용 브랜치에서 승인된 v0.4 반영. 아래 I8 기록 참조. |
 | I9 제출 | NOT_STARTED | 최신 증빙·회고·Actions·제출 |
 
 ## 실제 기록 형식
