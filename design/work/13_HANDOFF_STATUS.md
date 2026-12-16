@@ -1,6 +1,6 @@
 # 13. 작업 상태 / 인수인계
 
-작성일 2026-12-12. 현재 구현 전 준비 패키지. 이 파일은 진행 중 갱신하거나 실제 기록을 링크한다. 상태는 NOT_STARTED/IN_PROGRESS/PASS/FAIL/BLOCKED; 과제 점수 또는 제품 결과와 별개.
+2026-12-13 갱신. 단계별 상태와 실제 증빙을 기록한다.
 
 ## 최신 제출 준비 상태 — I8 최종 보완 (2026-12-16)
 
@@ -31,10 +31,10 @@
 - 교수자 원본: design/official/ 및 루트 스타터 킷. 교수자용 완성 예시 미포함.
 - 내부 평가: evaluation v0.2 보존 (2026-12-12 사용자 승인으로 V1 기준 동결, I0-freeze-approval 기록). 아키텍처: 06~10 v0.1 + 11 보완 계약 v0.2. 초기 85점/각3/4/필수13/HF12/수정 2회/41 상위 시험 계획. 41개는 실제 실행 횟수 아님.
 - 원본 파일 SHA-256은 design/starter-baseline.sha256.json. 설계 문서 SHA-256은 design/design-baseline.sha256.json. Git 기준선은 로컬 커밋 `d637b69`(원본)·`90f9264`(평가·아키텍처 동결)로 기록됨(I0). 태그는 만들지 않음.
-- 원격(과제 저장소): `origin` = https://github.com/LEEJungGyeong/LEEJungGyeong-lean-prd.git (2026-12-12 연결, `ls-remote` exit 0·ref 없음). **push 한 적 없음**, `main` upstream 없음. 원격 공개 여부·교수자 접근 권한 미확인.
-- 로컬 커밋(`main`): `d637b69` 원본 기준선 → `e481e7d` I0 기록 → `90f9264` 평가·아키텍처 동결 → `0f57763` I1 → `5f09137` I1.1 → `015c1c2` I2. I2.1 변경(IR01~IR14 수정·회귀 시험·문서·로그·이 파일)은 미커밋.
-- DemandLab 참고 저장소: https://github.com/LEEJungGyeong/DemandLab (DevDay 공동 프로젝트, 실제 PRD 생성 대상). 주소만 기록. I3에서 최종 브랜치·커밋 SHA 확인 후 읽기 전용 분석. 수정 금지, 전체 소스 복사 금지.
-- 실제 DemandLab 코드 스냅샷/가설/고객/예산/시간/참여자 모집/실험 결과 아직 미확정. 다른 학생의 실험 결과를 사용하지 않는다.
+- 과제 원격 `origin`은 https://github.com/LEEJungGyeong/LEEJungGyeong-lean-prd.git 이며, 사용자가 2026-12-13에 S01 반영 커밋의 `main` push를 승인했다. 교수자 접근 권한은 미확인이다.
+- 로컬 커밋(`main`): `d637b69` 원본 기준선 → `e481e7d` I0 기록 → `90f9264` 평가·아키텍처 동결 → `0f57763` I1 → `5f09137` I1.1 → `015c1c2` I2 → `e8e004c` I2.1. 2026-12-12 사용자 승인으로 I2 완료.
+- DemandLab 참고 저장소: https://github.com/LEEJungGyeong/DemandLab. 기본 브랜치 `main`의 `fc29a850e397ef1027b58aebd773eb0db59fde95`를 I3 입력 기준으로 확인했다. 기능·스택·미검증 가설의 근거는 `evals/cases/I3-S01-demandlab.md`에 기록했다.
+- DemandLab 실제 고객·가용시간·예산·모집·실험 결과는 미확인이다. S01은 코드 스냅샷과 명시적인 비교 시험용 합성 제약을 사용한다.
 
 ## 분기 당시 진행 상태 (이력)
 
@@ -43,8 +43,8 @@
 | 설계 준비 | PASS(문서 정적 확인 범위) | 원본 22개, 평가/아키텍처 및 보완 문서, 실행 지침; 실제 코드 동작 미검증 |
 | I0 로컬 준비 | PASS (2026-12-12) | 로그 `design/work/logs/I0-2026-12-12.md`, 동결 승인 `design/work/logs/I0-freeze-approval-2026-12-12.md`. 원본 22/22·설계 19/19 일치, Python 3.12.7, Claude Code 2.1.345(Desktop 번들, PATH 없음). Git 로컬 `main`, 기준 commit `d637b69`, remote 없음. `lean-prd` 스킬 로드 확인(호출 미실행). 평가 v0.2·아키텍처 11 동결: 사용자 승인. 미확인 유지: GitHub Actions, gh 인증, 서브에이전트 읽기 전용 |
 | I1 V1 Skill | I1.1 보완 커밋 `5f09137` (2026-12-12). 사용자 승인으로 I2 진입 | I1 커밋 `0f57763`(로그 `design/work/logs/I1-2026-12-12.md`, 검수용 `I1-review.zip`은 프로젝트 외부). 외부 독립 검수 REV-01~14 → I1.1 로그 `design/work/logs/I1.1-2026-12-12.md`, diff `I1.1-2026-12-12.diff`. SKILL.md 본문 283줄·TODO 0. 정적 검사만, 실제 호출 NOT_RUN(I3) |
-| I2 V1 검사 | REVIEW_REQUIRED — I2 커밋 `015c1c2`, 외부 검수 결함 IR01~IR14를 I2.1에서 수정(2026-12-12, 미커밋). I2.1 로그 `design/work/logs/I2.1-2026-12-12.md`: 신규 47건(결함 33·대조군 14) 수정 전 33건 미검출 → 수정 후 전부 일치, 전체 unittest 21개 OK exit 0(`evals/results/I2.1-unittest-2026-12-12.txt`). 이하 I2 원 기록: | 로그 `design/work/logs/I2-2026-12-12.md`, diff `I2-2026-12-12.diff`, 결과 `evals/results/I2-deterministic-2026-12-12.md`. 자체 규칙 C01~C09 + freeze/analyze/check_decision + 합성 fixture. 로컬 unittest 20개 OK(exit 0), 사례 PASS 76·FAIL 0·NOT_RUN 17(S01~08, R01~08, D25b 실제 Actions)·UNSUPPORTED 1(D13). 원본 validator 한계 I2-F01~F03 기록. 실제 Skill 동작·PRD 품질 미검증 |
-| I3 V1 실행 | NOT_STARTED | 실제 호출 및 결과 |
+| I2 V1 검사 | 완료 · 2026-12-12 사용자 승인 | I2 `015c1c2`, I2.1 `e8e004c`. I2.1 기록상 회귀 47/47, 전체 unittest 21개 통과. D25b 실제 Actions는 NOT_RUN, D13은 V2 대상 |
+| I3 V1 실행 | 진행 중 · S01 실제 호출 완료, S02·S03 보류 | 사용자가 V1 `e8e004c`의 Claude Code에서 `/lean-prd` generate 호출. [실행 기록](../../evals/results/I3/S01/final/RUN-RECORD.md), [최초본](../../evals/results/I3/S01/initial/), [최종본](../../evals/results/I3/S01/final/prd/). 최초 FAIL 1 → 수정 1회 → 최종 FAIL 0·WARN 1(사람 검토 메모 미작성). S01 독립 Q/HF 평가와 사용자 검토 대기 |
 | I4 개선 선정 | NOT_STARTED | V1 실측 근거 대기 |
 | I5 V2 공통 원본 | NOT_STARTED | 모델/렌더/동결 |
 | I6 V2 평가 | NOT_STARTED | 리뷰어·관문·복귀 |
@@ -55,8 +55,8 @@
 ## 실제 기록 형식
 
 - 단계 / 날짜 / run_id / 기준 commit / 실제 명령 및 종료코드 / 결과 파일 / 변경 파일 / 실제 사용자 승인 여부 / 남은 문제 / 다음 단계.
-- 실제 사용자 검토와 AI 제안을 구분. 실제 측정치/점수/통과 로그는 아직 없다. GitHub 생성/푸시/제출 또한 수행되지 않았다.
+- S01의 실제 호출, 생성본, 형식 검증 로그를 보존했다. 독립 품질 점수와 실제 고객 실험 결과는 아직 없다.
 
 ## 다음 사용자 행동
 
-(2026-12-12 갱신) I2.1 결과(`design/work/logs/I2.1-2026-12-12.md`)를 검토하고 ① I2.1 로컬 커밋 여부 ② I2 품질 최종 승인 여부 ③ push(실제 GitHub Actions로 D25b 확인) 여부 ④ I3 시작 여부를 결정한다. push·원격 작업과 I3는 별도 승인 전까지 하지 않는다. DemandLab 접근·분석은 I3.
+S01 최종본을 동결 기준으로 독립 Q/HF 평가하고 실제 사용자 검토를 기록한다. S02·S03은 Claude 사용량이 확보되면 실제 호출을 진행한다. D25b는 이번 `main` push의 GitHub Actions 실행 결과로 확인한다.
