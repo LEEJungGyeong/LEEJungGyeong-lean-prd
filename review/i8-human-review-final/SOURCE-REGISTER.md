@@ -20,3 +20,7 @@
 | S16 | https://ai.google.dev/pricing ; https://openai.com/api/pricing/ | 외부 API 대안 가격 확인 경로, 실제 모델/토큰 미선정이라 비용 미산정 |
 
 내부 자료: I8-review.zip 원본 docs/prd 12개, design/official/00 과제명세·01 채점루브릭, V1 SKILL.md, evals/cases/I3-S01-demandlab.md(기준 코드 검토 요약), I3-S01-independent-review.md. 원본 파일 해시 별도. 인터뷰 문서 `리뷰마케팅_7명.docx` 및 채팅의 사용자 후속 확인, 로컬 collected-evidence 원본 보존. 최신 v0.3은 Codex 보고만 확인. 실제 사용자 직접 가격 검증/실험/승인과 AI 검색을 구분한다.
+
+## 2026-12-16 가격 재조회
+
+위 표는 2026-12-13 기록으로 그대로 둔다. S11~S16의 가격·조건은 AI가 2026-12-16 공식 페이지에서 다시 조회했고 결과는 [08 §5](../../docs/prd/08-tech-stack.md)에 있다. S16의 OpenAI 주소에는 API 토큰 단가가 없어 https://developers.openai.com/api/docs/pricing 으로 바꿨고, `gemma3:4b`의 크기와 라이선스는 https://ollama.com/library/gemma3:4b 에서 확인했다. 사용자 직접 확인은 아직 하지 않았다.
