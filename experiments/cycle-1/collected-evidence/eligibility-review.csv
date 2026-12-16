@@ -1,0 +1,8 @@
+participant_id,size_3_to_30,consent_reported,completed_interview,not_dev_team,source_record_verified,final_eligibility,reason
+A,1,1,1,UNKNOWN,UNKNOWN,PENDING,규모 충족 후보; 세부 적격 및 단위 확인 필요
+B,1,1,1,UNKNOWN,UNKNOWN,PENDING,규모 충족 후보; 세부 적격 및 단위 확인 필요
+C,1,1,1,UNKNOWN,UNKNOWN,PENDING,규모 충족 후보; 세부 적격 및 단위 확인 필요
+D,1,1,1,UNKNOWN,UNKNOWN,PENDING,규모 충족 후보; 세부 적격 및 단위 확인 필요
+E,0,1,1,UNKNOWN,UNKNOWN,EXCLUDED,회차 인원 30명 초과
+F,1,1,1,UNKNOWN,UNKNOWN,PENDING,규모 충족 후보; 세부 적격 및 단위 확인 필요
+G,0,1,1,UNKNOWN,UNKNOWN,EXCLUDED,회차 인원 30명 초과

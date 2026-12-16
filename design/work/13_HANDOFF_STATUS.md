@@ -2,6 +2,13 @@
 
 작성일 2026-12-12. 현재 구현 전 준비 패키지. 이 파일은 진행 중 갱신하거나 실제 기록을 링크한다. 상태는 NOT_STARTED/IN_PROGRESS/PASS/FAIL/BLOCKED; 과제 점수 또는 제품 결과와 별개.
 
+## 최신 제출 준비 상태 — I8 V1.1
+
+- 제출 브랜치 `i8-submission-v1`, V1 `e8e004c` 기반, HOLD 기록 개선 `531f37a`. V2 `62e2c23` 비교와 원본 이력은 별도 이력에 보존한다.
+- 사용자의 실제 V1.1 cycle 재호출 및 게시 승인 완료. Cycle 1 정식 HOLD, H1 활성, MS0 Go 차단. E1-r2는 사용자 결정에 따라 미실행이며 06·09 날짜는 동결 및 계획 이력이다.
+- [실제 세션](../../docs/skill-session.md), [회고](../../RETROSPECTIVE.md), [최종 제출 점검](../../review/i8-submission/SUBMISSION-CHECK.md), [최종 PRD 검증 출력](../../docs/prd/VALIDATION.txt).
+- 원격 공개와 main 통합, 제출 태그, 교수·조교 접근, LMS 제출은 별도 단계다.
+
 ## I8 제출용 worktree — 2026-12-16
 
 - V1 `e8e004c` 기반 `i8-submission-v1`에서 사용자 승인 후 PRD v0.4 12개를 `docs/prd/`에 반영했다. 이전 v0.3은 [별도 보존](../../review/i8-v0.3-baseline/prd/)했고 [반영 diff](../../review/i8-human-review-final/PRD-published.diff)를 남겼다.
@@ -20,7 +27,7 @@
 - DemandLab 참고 저장소: https://github.com/LEEJungGyeong/DemandLab (DevDay 공동 프로젝트, 실제 PRD 생성 대상). 주소만 기록. I3에서 최종 브랜치·커밋 SHA 확인 후 읽기 전용 분석. 수정 금지, 전체 소스 복사 금지.
 - 실제 DemandLab 코드 스냅샷/가설/고객/예산/시간/참여자 모집/실험 결과 아직 미확정. 다른 학생의 실험 결과를 사용하지 않는다.
 
-## 진행 상태
+## 분기 당시 진행 상태 (이력)
 
 | 단계 | 상태 | 증빙/남은 일 |
 |---|---|---|

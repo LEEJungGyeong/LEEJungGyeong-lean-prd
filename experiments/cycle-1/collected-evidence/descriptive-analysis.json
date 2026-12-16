@@ -1,0 +1,110 @@
+{
+  "status": "DESCRIPTIVE_ONLY",
+  "formal_decision": "NOT_RUN",
+  "reason": "사전 lock·승인·정확한 관찰 시각 미확인, 기존 E1 기간과 다름, 적격 및 시간 단위 미확인",
+  "all": {
+    "ids": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "n": 7,
+    "above_120": 6,
+    "uncertain": 0,
+    "rate_pct": 85.71428571428571,
+    "total_minutes_low": 1760,
+    "total_minutes_high": 1790,
+    "mean_minutes_low": 251.42857142857142,
+    "mean_minutes_high": 255.71428571428572,
+    "reviewers": 165,
+    "requested": 34,
+    "request_pct": 20.606060606060606
+  },
+  "size_only_candidates": {
+    "ids": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "F"
+    ],
+    "n": 5,
+    "above_120": 4,
+    "uncertain": 0,
+    "rate_pct": 80.0,
+    "total_minutes_low": 830,
+    "total_minutes_high": 860,
+    "mean_minutes_low": 166.0,
+    "mean_minutes_high": 172.0,
+    "reviewers": 86,
+    "requested": 17,
+    "request_pct": 19.767441860465116
+  },
+  "sensitivity_without_C": {
+    "ids": [
+      "A",
+      "B",
+      "D",
+      "F"
+    ],
+    "n": 4,
+    "above_120": 3,
+    "uncertain": 0,
+    "rate_pct": 75.0,
+    "total_minutes_low": 560,
+    "total_minutes_high": 560,
+    "mean_minutes_low": 140.0,
+    "mean_minutes_high": 140.0,
+    "reviewers": 64,
+    "requested": 12,
+    "request_pct": 18.75
+  },
+  "per_participant": [
+    {
+      "participant_id": "A",
+      "total_low": 130,
+      "total_high": 130,
+      "threshold_class": "yes"
+    },
+    {
+      "participant_id": "B",
+      "total_low": 170,
+      "total_high": 170,
+      "threshold_class": "yes"
+    },
+    {
+      "participant_id": "C",
+      "total_low": 270,
+      "total_high": 300,
+      "threshold_class": "yes"
+    },
+    {
+      "participant_id": "D",
+      "total_low": 160,
+      "total_high": 160,
+      "threshold_class": "yes"
+    },
+    {
+      "participant_id": "E",
+      "total_low": 450,
+      "total_high": 450,
+      "threshold_class": "yes"
+    },
+    {
+      "participant_id": "F",
+      "total_low": 100,
+      "total_high": 100,
+      "threshold_class": "no"
+    },
+    {
+      "participant_id": "G",
+      "total_low": 480,
+      "total_high": 480,
+      "threshold_class": "yes"
+    }
+  ]
+}

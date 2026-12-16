@@ -1,0 +1,22 @@
+{
+  "recorded_on": "2026-12-16",
+  "hypothesis_id": "H1",
+  "experiment_label": "E1",
+  "build": "문제 인터뷰와 최근 회차 정량 후속 질문(코드 없음). 준비·진행 공수는 미제공.",
+  "descriptive_measure": "2026-12-12부터 12-13까지 실제 운영자 7명 인터뷰, 수행자 확인 기준 적격 5명·관찰 5건. M1에서 개인 120분 이상은 A·B·D 3명(3/5, 60%), 미만은 C(대표 개인 30분)·F(내부 100분, 개인 시간의 상한) 2명. E·G는 규모 초과로 제외. 05 경계는 통과 60% 이상, 실패 40% 미만이지만 사전 동결이 확인되지 않아 정식 판정에 쓰지 않는다.",
+  "learn": "값이 통과 경계와 같은 60%이고 충족자가 1명만 줄어도 40%로 회색 구간이 되는 소표본이므로 H1을 검증하거나 기각하지 않는다. C는 팀 합산 270분에서 300분, 대표 개인 30분으로 차이가 커서 시간 범위를 사전에 고정해야 한다. 팀 시간으로 세면 4/5(80%)이며, 개인 업무 시간이라는 H1 문구는 조사 뒤 명확히 했다. F는 대행 병행으로 부담이 낮은 반례다. 시간은 자기 보고이고 업무 로그와 대조하지 않았으며 개별 관찰 시각이 없고 단일 카페 표본이다.",
+  "follow_up": "추가 실험을 진행하지 않는다(2026-12-16 사용자 결정). E1-r2(cycle-2)는 커밋 debf9e3의 동결 기록을 유지한 채 미실행(NOT_RUN) 상태로 보존하며 관찰 자료와 판정은 없다.",
+  "evidence_files": [
+    "collected-evidence/confirmed-2026-12-13/confirmed-analysis.json",
+    "collected-evidence/confirmed-2026-12-13/participant-measurements.csv",
+    "collected-evidence/confirmed-2026-12-13/CONFIRMATIONS.md",
+    "collected-evidence/PROTOCOL-RECONSTRUCTION.md"
+  ],
+  "strategy": {
+    "decision": "PERSEVERE",
+    "approved_by_role": "개인 과제 수행자",
+    "approved_on": "2026-12-13",
+    "approval_file": "collected-evidence/confirmed-2026-12-13/LEARN.md",
+    "rationale": "조건부. 가이드·검수·보완 요청 지원을 유지하고 직접 운영자를 우선한다. 구매 의향과 시간 절감은 입증하지 않았다. 2026-12-16 사용자가 이 전략 판단과 Learn 기록 승인을 다시 확인했다."
+  }
+}

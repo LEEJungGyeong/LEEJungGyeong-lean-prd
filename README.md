@@ -1,32 +1,18 @@
-# lean-prd 스타터 킷
+# Lean PRD Skill — DemandLab 제출 브랜치
 
-과제 5 "BML 기반 Lean PRD Skill 구축"의 시작점입니다. 이 폴더의 내용을 자신의 저장소 루트에 그대로 복사하세요.
+이 브랜치는 Claude Code `lean-prd` Skill의 V1 기반과 V1.1 HOLD 기록 개선, 실제 DemandLab 적용 결과를 담는다. 실제 Cycle 1은 사전 동결 증빙 미확인으로 **HOLD**다. 운영자 7명 중 적격 5명, 개인 120분 이상 3명(60%)은 기술통계로 기록했다. 실제 V1.1 cycle 호출로 승인된 Learn을 게시했다. E1-r2는 **NOT_RUN**이다.
 
-## 들어 있는 것
+| 제출물 | 위치 |
+|---|---|
+| Skill·참조·템플릿·검증기 | [.claude/skills/lean-prd](.claude/skills/lean-prd/) |
+| PRD 12개와 검증 출력 | [docs/prd](docs/prd/) · [VALIDATION.txt](docs/prd/VALIDATION.txt) |
+| 실제 Claude 호출 | [Skill 세션](docs/skill-session.md) |
+| 인터뷰 및 Cycle 1 | [실행 증빙](experiments/cycle-1/) · [BML 로그](docs/prd/11-bml-log.md) |
+| 회고와 제출 상태 | [회고](RETROSPECTIVE.md) · [제출 점검](review/i8-submission/SUBMISSION-CHECK.md) |
 
-| 경로 | 상태 | 할 일 |
-|---|---|---|
-| `.claude/skills/lean-prd/SKILL.md` | **스켈레톤 (TODO)** | 완성 — Part A-1 |
-| `.claude/skills/lean-prd/references/*.md` | 완성 | 읽고, 최소 1개를 자신의 도메인에 맞게 보강 — Part A-2 |
-| `.claude/skills/lean-prd/assets/prd-templates/*.md` | 완성 | 필요 시 열 추가 가능 (필수 헤딩은 유지) |
-| `.claude/skills/lean-prd/scripts/validate_prd.py` | 완성 | `CUSTOM_RULES`에 규칙 2개 이상 추가 — Part A-3 |
-| `.github/ISSUE_TEMPLATE/experiment.md` | 완성 | 강의 Section 08 템플릿. Part C 실험을 Issue로 등록 |
-| `.github/workflows/validate-prd.yml` | 완성 | (가점) 그대로 두면 PR마다 검증 실행 |
-| `docs/prd/` | 비어 있음 | Skill이 생성 — Part B |
-
-## 권장 순서
-
-1. `references/bml-cycle.md`를 먼저 읽는다. SKILL.md의 "왜 이 순서인가"는 여기서 나온다.
-2. `references/prd-section-guide.md`로 12개 파일의 규격을 파악한다.
-3. `SKILL.md`의 TODO를 위에서부터 채운다. 각 TODO에는 "무엇을"과 "왜"가 모두 필요하다.
-4. Claude Code를 열고 아이디어를 한 줄 입력해 본다. Skill이 트리거되지 않으면 `description`을 고친다.
-5. `python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd`가 통과할 때까지 Skill 지시문을 고친다 — PRD 파일을 직접 고치는 것이 아니라 **Skill을 고쳐서 다시 생성**하는 것이 이 과제의 핵심이다.
-
-## Skill 인식 확인
+로컬 재현 명령
 
 ```bash
-claude
-> /lean-prd
+python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd
+python3 -m unittest discover -s tests
 ```
-
-슬래시 명령이 뜨지 않으면 `.claude/skills/lean-prd/SKILL.md`의 frontmatter(`name`, `description`)가 올바른 YAML인지 확인하세요.
